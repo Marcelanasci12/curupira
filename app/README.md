@@ -24,16 +24,30 @@ Para ver no navegador: aperte `w` no terminal.
 app/
 ├── src/
 │   ├── app/                 → telas (cada arquivo é uma rota do Expo Router)
-│   │   ├── _layout.tsx      → raiz: fontes e navegação
-│   │   ├── (abas)/          → barra de abas: Mapa, Adoção, Reportar, Ajudar, Perfil
+│   │   ├── _layout.tsx      → raiz: fontes, login e rotas protegidas
+│   │   ├── (entrada)/       → boas-vindas, entrar, criar conta, esqueci a senha
+│   │   ├── (abas)/          → barra de abas (só logado): Mapa, Adoção, Reportar, Ajudar, Perfil
 │   │   ├── reportar.tsx     → reportar animal (abre como modal)
 │   │   └── denuncia.tsx     → denúncia anônima de maus-tratos (abre como modal)
-│   ├── components/          → Icone, Texto, EmBreve
+│   ├── components/          → Botao, Campo, Icone, Logo, Texto, TelaFormulario, EmBreve
+│   ├── contexts/auth.tsx    → login: entrar, criar conta, sair, recuperar senha
 │   ├── constants/theme.ts   → cores, fontes e espaçamentos (iguais ao Figma)
 │   ├── lib/firebase.ts      → conexão com o Firebase (Auth + Firestore)
+│   ├── lib/erros-auth.ts    → mensagens de erro de login em português
 │   └── types/               → tipos extras
 └── assets/images/           → ícone do app e tela de abertura (logo da patinha)
 ```
+
+## Testar com os emuladores do Firebase (opcional)
+
+Para testar login sem mexer no Firebase de verdade:
+
+```bash
+cd firebase
+firebase emulators:start --project demo-curupira
+```
+
+E no `app/.env.local` coloque `EXPO_PUBLIC_USAR_EMULADOR=1` e `EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-curupira`. Apague o `.env.local` para voltar ao Firebase real.
 
 ## Antes de abrir um pull request
 

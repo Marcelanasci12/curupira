@@ -5,14 +5,16 @@ import { router } from 'expo-router';
 import { Icone } from '@/components/icone';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Raio } from '@/constants/theme';
+import { useAuth } from '@/contexts/auth';
 
 /** Início: o mapa de casos entra nas próximas issues (RF04 e RF05). */
 export default function TelaMapa() {
+  const { usuario } = useAuth();
   return (
     <SafeAreaView style={styles.tela} edges={['top']}>
       <View style={styles.topo}>
         <Texto estilo="secao" style={styles.flex}>
-          Olá!
+          Olá{usuario?.displayName ? `, ${usuario.displayName.split(' ')[0]}` : ''}!
         </Texto>
         <Icone nome="sino" />
       </View>
