@@ -98,9 +98,10 @@ Exemplo: `feat: tela de reportar animal com câmera e GPS`
 
 ## 🌱 Branches
 
-- `main`: versão estável
-- `develop`: integração do que está pronto
-- `feature/nome-da-funcionalidade`: uma branch por funcionalidade
+- `main`: versão estável, sempre funcionando
+- `feature/nome-da-funcionalidade`: uma branch por tarefa (ex.: `feature/login-email`)
+
+Cada tarefa vira um **pull request** para a `main`. Só entra depois de passar em `npx tsc --noEmit`, `npx expo lint` e ser testada no celular. Depois do merge, a branch é apagada.
 
 ## 👩‍💻 Autora
 

@@ -31,8 +31,15 @@ service cloud.firestore {
 
     // ---------- Usuários ----------
     match /usuarios/{uid} {
+      // Só os campos do perfil; papéis (admin, ONG) nunca ficam aqui, e sim nos custom claims.
+      function perfilValido() {
+        return request.resource.data.keys().hasOnly(['nome', 'email', 'raioNotificacaoKm', 'criadoEm'])
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() > 0
+          && request.resource.data.nome.size() <= 80;
+      }
       allow read: if souEu(uid) || admin();
-      allow create, update: if contaReal() && souEu(uid);
+      allow create, update: if contaReal() && souEu(uid) && perfilValido();
       allow delete: if souEu(uid) || admin();
     }
 

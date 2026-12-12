@@ -1,25 +1,28 @@
 # 🗓️ Roadmap – Curupira
 
+> Última atualização: 12/12/2026 · Fase 0 concluída ✅ · Fase 1 em andamento
+
 Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script `scripts/criar-issues.sh` cria tudo de uma vez.
 
 ---
 
 ## 🟣 Fase 0 – Planejamento
 
-- [ ] Documento do projeto (visão, requisitos, casos de uso, regras de negócio)
-- [ ] Buscar a marca "Curupira" no INPI (classe 9 e 42: software e aplicativos)
-- [ ] Conferir se "Curupira – Proteção Animal" está livre na Play Store, App Store e Instagram
-- [ ] Identidade visual: logo, paleta de cores (contraste WCAG AA) e tipografia
-- [ ] Protótipo das telas principais no Figma
-- [ ] Pesquisa com o público (enquete no grupo de proteção animal)
-- [ ] Criar projeto no Firebase (Auth, Firestore, Storage)
+- [x] Documento do projeto (visão, requisitos, casos de uso, regras de negócio)
+- [x] Buscar a marca "Curupira" no INPI (classe 9 e 42: software e aplicativos)
+- [x] Conferir se "Curupira – Proteção Animal" está livre na Play Store, App Store e Instagram
+- [x] Identidade visual: logo, paleta de cores (contraste WCAG AA) e tipografia
+- [x] Protótipo das telas principais no Figma
+- [x] Pesquisa com o público (enquete no grupo de proteção animal)
+- [x] Criar projeto no Firebase (Auth, Firestore, Storage)
 
 ## 🟢 Fase 1 – MVP
 
 **Meta:** casos reais resolvidos pelo app em Maceió.
 
-- [ ] Criar app com Expo e configurar navegação (abas: Mapa, Adoção, Reportar, Ajudar, Perfil)
-- [ ] Login e cadastro (e-mail, telefone, Google) — RF01
+- [x] Criar app com Expo e configurar navegação (abas: Mapa, Adoção, Reportar, Ajudar, Perfil)
+- [x] Login e cadastro com e-mail — RF01
+- [ ] Login com Google — RF01
 - [ ] Reportar animal: câmera, GPS, situação, urgência — RF02
 - [ ] Opção de postar anônimo — RF03
 - [ ] Mapa e lista de casos por distância — RF04
