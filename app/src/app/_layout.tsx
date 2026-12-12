@@ -10,12 +10,42 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Cores } from '@/constants/theme';
+import { AuthProvider, useAuth } from '@/contexts/auth';
 
-// Mantém a tela de abertura até as fontes carregarem.
+// Mantém a tela de abertura até as fontes e o login salvo carregarem.
 SplashScreen.preventAutoHideAsync();
 
+function Navegacao() {
+  const { carregando, logado } = useAuth();
+
+  useEffect(() => {
+    if (!carregando) SplashScreen.hideAsync();
+  }, [carregando]);
+
+  // Não decide para onde ir antes de saber se há login salvo.
+  if (carregando) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Cores.fundoApp } }}>
+      {/* Só para quem entrou com uma conta */}
+      <Stack.Protected guard={logado} redirectTo="(entrada)">
+        <Stack.Screen name="(abas)" />
+        <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+
+      {/* Só para quem ainda não entrou */}
+      <Stack.Protected guard={!logado}>
+        <Stack.Screen name="(entrada)" />
+      </Stack.Protected>
+
+      {/* Sempre disponível: denúncia anônima não exige conta */}
+      <Stack.Screen name="denuncia" options={{ presentation: 'modal' }} />
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
-  const [carregou, erro] = useFonts({
+  const [fontesProntas, erroFontes] = useFonts({
     Nunito_700Bold,
     Nunito_800ExtraBold,
     Inter_400Regular,
@@ -23,24 +53,12 @@ export default function RootLayout() {
     Inter_600SemiBold,
   });
 
-  useEffect(() => {
-    if (carregou || erro) SplashScreen.hideAsync();
-  }, [carregou, erro]);
-
-  if (!carregou && !erro) return null;
+  if (!fontesProntas && !erroFontes) return null;
 
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: Cores.fundoApp },
-        }}>
-        <Stack.Screen name="(abas)" />
-        <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="denuncia" options={{ presentation: 'modal' }} />
-      </Stack>
-    </>
+      <Navegacao />
+    </AuthProvider>
   );
 }
