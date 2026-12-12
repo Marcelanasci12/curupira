@@ -10,7 +10,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Cores } from '@/constants/theme';
+import { ConfiguracaoFaltando } from '@/components/configuracao-faltando';
 import { AuthProvider, useAuth } from '@/contexts/auth';
+import { configuracaoOk } from '@/lib/firebase';
 
 // Mantém a tela de abertura até as fontes e o login salvo carregarem.
 SplashScreen.preventAutoHideAsync();
@@ -54,6 +56,8 @@ export default function RootLayout() {
   });
 
   if (!fontesProntas && !erroFontes) return null;
+
+  if (!configuracaoOk) return <ConfiguracaoFaltando />;
 
   return (
     <AuthProvider>

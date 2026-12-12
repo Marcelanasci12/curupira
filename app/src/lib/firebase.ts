@@ -25,17 +25,20 @@ if (!firebaseConfig.apiKey) {
   console.warn('[Curupira] Arquivo .env não encontrado: copie app/.env.example para app/.env e preencha.');
 }
 
+/** false quando o app/.env não existe ou está sem a chave: o app mostra uma tela de ajuda. */
+export const configuracaoOk = !!firebaseConfig.apiKey;
+
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 // Mantém o login salvo entre aberturas do app.
-export const auth: Auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage),
-});
+export const auth: Auth = configuracaoOk
+  ? initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })
+  : (null as unknown as Auth);
 
 export const db = getFirestore(app);
 
 // Testes locais: EXPO_PUBLIC_USAR_EMULADOR=1 usa os emuladores do Firebase (firebase emulators:start).
-if (process.env.EXPO_PUBLIC_USAR_EMULADOR === '1') {
+if (configuracaoOk && process.env.EXPO_PUBLIC_USAR_EMULADOR === '1') {
   connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, 'localhost', 8080);
 }
