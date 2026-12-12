@@ -74,7 +74,7 @@ while IFS= read -r linha || [[ -n "$linha" ]]; do
 
     corpo="**Fase:** $milestone"
     if [[ -n "$requisitos" ]]; then
-      corpo+=$'\n\n'"**Requisitos:** $requisitos (ver [docs/requisitos.md](../blob/main/docs/requisitos.md))"
+      corpo+=$'\n\n'"**Requisitos:** $requisitos (ver [docs/requisitos.md](https://github.com/$REPO/blob/main/docs/requisitos.md))"
     fi
     corpo+=$'\n\n'"## Critérios de aceite"$'\n\n'"- [ ] "$'\n'"- [ ] "
 
