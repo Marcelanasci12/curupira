@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | Paleta de cores | 16 cores primitivas + 20 variáveis por função, todas conferidas no WCAG AA | ✅ Aprovada |
 | Tipografia e logo | 7 estilos de texto (Nunito + Inter) e logo em 4 versões | ✅ Aprovada |
-| Telas do MVP | Boas-vindas, mapa, lista, reportar, detalhe do caso, denúncia, protocolo, perfil | ⏳ A fazer |
+| Componentes | 15 ícones, botões, chips de urgência, barra de navegação e card de caso | ✅ Pronto |
+| Telas do MVP | Boas-vindas, mapa, lista, reportar, detalhe do caso, denúncia, protocolo, perfil, com protótipo navegável | ✅ Pronto |
 
 ## Paleta
 
@@ -44,3 +45,12 @@
 ## Logo
 
 Uma patinha que junta as duas forças do Curupira: a almofada é uma **folha** (a mata que ele protege) e os dedos são **chamas** (o cabelo de fogo). Versões: símbolo, horizontal, negativa e ícone do app.
+
+## Protótipo navegável
+
+Na página **Telas do MVP**, aperte ▶ (Present) no Figma. Há dois fluxos:
+
+- **Fluxo principal:** Boas-vindas → Mapa → Lista / Detalhe do caso → Reportar animal → Perfil
+- **Denúncia anônima:** Denunciar maus-tratos → Denúncia enviada (protocolo)
+
+Para testar no celular, abra o arquivo no app do Figma (Android/iOS) e toque em ▶.
