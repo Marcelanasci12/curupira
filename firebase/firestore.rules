@@ -1,0 +1,117 @@
+rules_version = '2';
+
+// Regras de segurança do Firestore – Curupira
+// Papéis vêm de custom claims (admin, ong, protetor), definidos só por Cloud Functions.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funções auxiliares ----------
+    function logado() {
+      return request.auth != null;
+    }
+    function anonimo() {
+      return logado() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function contaReal() {
+      return logado() && !anonimo();
+    }
+    function admin() {
+      return logado() && request.auth.token.admin == true;
+    }
+    function ong() {
+      return logado() && request.auth.token.ong == true;
+    }
+    function protetor() {
+      return logado() && (request.auth.token.protetor == true || ong());
+    }
+    function souEu(uid) {
+      return logado() && request.auth.uid == uid;
+    }
+
+    // ---------- Usuários ----------
+    match /usuarios/{uid} {
+      allow read: if souEu(uid) || admin();
+      allow create, update: if contaReal() && souEu(uid);
+      allow delete: if souEu(uid) || admin();
+    }
+
+    // ---------- Casos (públicos) ----------
+    match /casos/{casoId} {
+      allow read: if true;
+
+      // O caso nunca guarda o autor (anonimato). O autor fica em casos_autores.
+      allow create: if contaReal()
+        && request.resource.data.keys().hasAll(['foto', 'localizacao', 'geohash', 'situacao', 'urgencia'])
+        && request.resource.data.status == 'avistado'
+        && !('autorId' in request.resource.data);
+
+      // "Estou indo" e mudanças de status passam por Cloud Functions (validam RN07 e RN08).
+      allow update, delete: if admin();
+
+      match /atualizacoes/{atualizacaoId} {
+        allow read: if true;
+        allow create, update, delete: if admin(); // criadas pelas Cloud Functions
+      }
+
+      match /comentarios/{comentarioId} {
+        allow read: if true;
+        allow create: if contaReal() && request.resource.data.autorId == request.auth.uid;
+        allow delete: if admin() || resource.data.autorId == request.auth.uid;
+      }
+    }
+
+    // Autor real de cada caso, separado para manter o anonimato
+    match /casos_autores/{casoId} {
+      allow create: if contaReal() && request.resource.data.autorId == request.auth.uid;
+      allow read, update, delete: if admin();
+    }
+
+    // ---------- Denúncias ----------
+    // Maus-tratos: criadas só pela Cloud Function "registrarDenuncia",
+    // que gera o protocolo e aplica o limite por aparelho.
+    match /denuncias_maus_tratos/{denunciaId} {
+      allow read, write: if admin();
+    }
+
+    match /denuncias_conteudo/{denunciaId} {
+      allow create: if contaReal();
+      allow read, update, delete: if admin();
+    }
+
+    // ---------- Adoção ----------
+    match /animais_adocao/{animalId} {
+      allow read: if true;
+      allow create: if protetor() && request.resource.data.responsavelId == request.auth.uid;
+      allow update, delete: if admin() || (protetor() && resource.data.responsavelId == request.auth.uid);
+    }
+
+    match /interesses_adocao/{interesseId} {
+      allow create: if contaReal() && request.resource.data.adotanteId == request.auth.uid;
+      allow read: if admin()
+        || resource.data.adotanteId == request.auth.uid
+        || resource.data.responsavelId == request.auth.uid;
+      allow update: if admin() || resource.data.responsavelId == request.auth.uid;
+    }
+
+    // ---------- ONGs ----------
+    match /ongs/{ongId} {
+      allow read: if true;
+      allow create: if contaReal() && souEu(ongId) && request.resource.data.status == 'em_analise';
+      allow update, delete: if admin(); // aprovação e selo só pelo administrador
+    }
+
+    match /ongs_documentos/{ongId} {
+      allow create: if contaReal() && souEu(ongId);
+      allow read, update, delete: if admin();
+    }
+
+    // ---------- Pedidos de doação e voluntariado ----------
+    match /pedidos/{pedidoId} {
+      allow read: if true;
+      allow create: if ong() && request.resource.data.ongId == request.auth.uid;
+      allow update: if admin() || (ong() && resource.data.ongId == request.auth.uid);
+      allow delete: if admin();
+    }
+  }
+}
