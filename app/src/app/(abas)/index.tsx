@@ -1,81 +1,161 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Botao } from '@/components/botao';
+import { CardCaso } from '@/components/card-caso';
 import { Icone } from '@/components/icone';
+import { MapaCasos } from '@/components/mapa-casos';
 import { Texto } from '@/components/texto';
-import { Cores, Espaco, Raio } from '@/constants/theme';
+import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth';
+import { RAIO_KM, useCasosProximos } from '@/hooks/use-casos-proximos';
+import type { Caso } from '@/lib/casos-proximos';
 
-/** Início: o mapa de casos entra nas próximas issues (RF04 e RF05). */
+type Filtro = 'todos' | 'urgentes';
+
+function resumo(qtd: number) {
+  if (qtd === 0) return `Nenhum animal precisando de ajuda num raio de ${RAIO_KM} km`;
+  if (qtd === 1) return '1 animal precisa de ajuda perto de você';
+  return `${qtd} animais precisam de ajuda perto de você`;
+}
+
+/** Início (RF04): mapa com os casos próximos em tempo real. */
 export default function TelaMapa() {
   const { usuario } = useAuth();
+  const { estado, recarregar } = useCasosProximos();
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [selecionado, setSelecionado] = useState<Caso | null>(null);
+
+  const primeiroNome = usuario?.displayName?.split(' ')[0];
+  const todos = estado.tipo === 'ok' ? estado.casos : [];
+  const casos = filtro === 'urgentes' ? todos.filter((c) => c.urgencia === 'alta') : todos;
+  // O card mostra o caso tocado no mapa; se nenhum, o mais próximo.
+  const emDestaque = (selecionado && casos.find((c) => c.id === selecionado.id)) || casos[0];
+
   return (
     <SafeAreaView style={styles.tela} edges={['top']}>
       <View style={styles.topo}>
-        <Texto estilo="secao" style={styles.flex}>
-          Olá{usuario?.displayName ? `, ${usuario.displayName.split(' ')[0]}` : ''}!
+        <View style={styles.linha}>
+          <Texto estilo="secao" style={styles.flex}>
+            Olá{primeiroNome ? `, ${primeiroNome}` : ''}!
+          </Texto>
+          <Icone nome="sino" />
+        </View>
+        <Texto cor={Cores.textoSecundario}>
+          {estado.tipo === 'ok' ? resumo(todos.length) : 'Buscando casos perto de você…'}
         </Texto>
-        <Icone nome="sino" />
       </View>
-      <Texto cor={Cores.textoSecundario}>Veja os animais que precisam de ajuda perto de você.</Texto>
 
       <View style={styles.mapa}>
-        <Icone nome="mapa" cor={Cores.textoPrimario} tamanho={40} />
-        <Texto estilo="card" cor={Cores.textoPrimario}>
-          O mapa de casos chega em breve
-        </Texto>
-        <Texto estilo="pequeno" cor={Cores.textoSecundario} style={styles.centro}>
-          Enquanto isso, você já pode testar os botões de reportar e de denúncia.
-        </Texto>
-      </View>
+        {estado.tipo === 'ok' ? (
+          <MapaCasos casos={casos} centro={estado.centro} selecionadoId={emDestaque?.id} aoSelecionar={setSelecionado} />
+        ) : estado.tipo === 'carregando' ? (
+          <View style={styles.estado}>
+            <ActivityIndicator color={Cores.textoPrimario} />
+          </View>
+        ) : (
+          <View style={styles.estado}>
+            <Texto estilo="pequeno" cor={Cores.textoSecundario} style={styles.textoCentro}>
+              {estado.mensagem}
+            </Texto>
+            <Botao rotulo="Tentar de novo" estilo="contorno" onPress={recarregar} />
+          </View>
+        )}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/denuncia')}
-        style={styles.denuncia}>
-        <Icone nome="alerta" cor={Cores.textoDestaque} />
-        <Texto estilo="pequeno" style={[styles.flex, styles.forte]}>
-          Viu maus-tratos? Denuncie de forma anônima
-        </Texto>
-        <View style={styles.seta}>
-          <Icone nome="voltar" cor={Cores.textoSecundario} tamanho={20} />
+        <View style={styles.sobreTopo} pointerEvents="box-none">
+          <View style={styles.linha}>
+            {(['todos', 'urgentes'] as Filtro[]).map((f) => {
+              const ativo = filtro === f;
+              return (
+                <Pressable
+                  key={f}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: ativo }}
+                  onPress={() => setFiltro(f)}
+                  style={[styles.pilula, ativo && styles.pilulaAtiva]}>
+                  <Texto estilo="pequeno" cor={ativo ? Cores.textoSobreCor : Cores.textoPrincipal}>
+                    {f === 'todos' ? 'Todos' : 'Urgentes'}
+                  </Texto>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Denunciar maus-tratos"
+            onPress={() => router.push('/denuncia')}
+            style={[styles.pilula, styles.denuncia]}>
+            <Icone nome="alerta" cor={Cores.textoDestaque} tamanho={16} />
+            <Texto estilo="pequeno" cor={Cores.textoDestaque} style={styles.forte}>
+              Denunciar
+            </Texto>
+          </Pressable>
         </View>
-      </Pressable>
+
+        <View style={styles.sobreBaixo} pointerEvents="box-none">
+          <Pressable accessibilityRole="button" onPress={() => router.push('/lista')} style={[styles.pilula, styles.verLista]}>
+            <Icone nome="lista" cor={Cores.textoPrimario} tamanho={18} />
+            <Texto estilo="pequeno" cor={Cores.textoPrimario} style={styles.forte}>
+              Ver lista
+            </Texto>
+          </Pressable>
+          {emDestaque ? (
+            <CardCaso caso={emDestaque} />
+          ) : estado.tipo === 'ok' ? (
+            <View style={styles.vazio}>
+              <Texto estilo="pequeno" cor={Cores.textoSecundario} style={styles.textoCentro}>
+                {filtro === 'urgentes'
+                  ? 'Nenhum caso urgente agora.'
+                  : 'Viu algum animal precisando de ajuda? Toque no + para avisar.'}
+              </Texto>
+            </View>
+          ) : null}
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    flex: 1,
-    backgroundColor: Cores.fundoApp,
-    paddingHorizontal: Espaco.xl,
-    paddingTop: Espaco.sm,
-    gap: Espaco.sm,
-  },
-  topo: { flexDirection: 'row', alignItems: 'center' },
+  tela: { flex: 1, backgroundColor: Cores.fundoApp },
+  topo: { paddingHorizontal: Espaco.xl, paddingTop: Espaco.sm, paddingBottom: Espaco.md, gap: 4 },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: Espaco.sm },
   flex: { flex: 1 },
-  forte: { fontFamily: 'Inter_600SemiBold' },
-  centro: { textAlign: 'center' },
-  seta: { transform: [{ rotate: '180deg' }] },
-  mapa: {
-    flex: 1,
-    marginVertical: Espaco.lg,
-    borderRadius: Raio.lg,
-    backgroundColor: Cores.fundoPrimarioSuave,
+  forte: { fontFamily: Fontes.textoForte },
+  textoCentro: { textAlign: 'center' },
+  mapa: { flex: 1, backgroundColor: Cores.bordaDivisor, overflow: 'hidden' },
+  estado: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Espaco.md, padding: Espaco.xxl },
+  sobreTopo: {
+    position: 'absolute',
+    top: Espaco.md,
+    left: Espaco.lg,
+    right: Espaco.lg,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Espaco.sm,
-    padding: Espaco.xxl,
   },
-  denuncia: {
+  sobreBaixo: { position: 'absolute', left: Espaco.xl, right: Espaco.xl, bottom: Espaco.lg, gap: Espaco.md },
+  pilula: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Espaco.md,
-    backgroundColor: Cores.fundoDestaqueSuave,
-    borderRadius: Raio.md,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: Espaco.sm,
+    borderRadius: Raio.pilula,
+    borderWidth: 1,
+    borderColor: Cores.bordaPadrao,
+    backgroundColor: Cores.fundoSuperficie,
+  },
+  pilulaAtiva: { backgroundColor: Cores.fundoPrimario, borderColor: Cores.fundoPrimario },
+  denuncia: { borderColor: Cores.fundoDestaqueSuave, backgroundColor: Cores.fundoDestaqueSuave },
+  verLista: { alignSelf: 'flex-end', borderColor: Cores.bordaDivisor },
+  vazio: {
+    backgroundColor: Cores.fundoSuperficie,
+    borderRadius: Raio.lg,
     padding: Espaco.lg,
-    marginBottom: Espaco.lg,
+    borderWidth: 1,
+    borderColor: Cores.bordaDivisor,
   },
 });
