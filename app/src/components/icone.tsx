@@ -56,6 +56,7 @@ const desenhos = {
   escudo: <Path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   check: <Path d="M5 12l5 5 9-10" />,
   lista: <Path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  enviar: <Path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />,
 } as const;
 
 export type NomeIcone = keyof typeof desenhos;
