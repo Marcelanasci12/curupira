@@ -8,7 +8,7 @@
     "scheme": "curupira",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/icon.png",
+      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.marcelanasci12.curupira"
     },
     "android": {
@@ -33,6 +33,20 @@
           "backgroundColor": "#123D26",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O Curupira usa a câmera para você fotografar o animal que precisa de ajuda.",
+          "photosPermission": "O Curupira acessa suas fotos para você escolher a foto do animal.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Curupira usa sua localização para marcar onde está o animal e mostrar casos perto de você."
         }
       ]
     ],
