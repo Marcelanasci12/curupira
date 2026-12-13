@@ -23,10 +23,10 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [x] Criar app com Expo e configurar navegação (abas: Mapa, Adoção, Reportar, Ajudar, Perfil)
 - [x] Login e cadastro com e-mail — RF01
 - [ ] Login com Google — RF01
-- [ ] Reportar animal: câmera, GPS, situação, urgência — RF02
-- [ ] Opção de postar anônimo — RF03
+- [x] Reportar animal: câmera, GPS, situação, urgência — RF02
+- [x] Opção de postar anônimo — RF03
 - [x] Mapa e lista de casos por distância — RF04
-- [ ] Filtros de casos — RF05
+- [x] Filtros de casos (espécie, situação, urgência, status) — RF05
 - [ ] Botão "Estou indo" com expiração de 3 h — RF06 / RN07
 - [ ] Atualizar status do caso com foto — RF07
 - [ ] "Ainda está aqui?" e expiração de casos — RF08 / RN06

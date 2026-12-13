@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { distanceBetween, geohashQueryBounds } from 'geofire-common';
 
-import type { Situacao, Urgencia } from '@/lib/casos';
+import { ESPECIES, STATUS_ATIVOS, type Especie, type Situacao, type Urgencia } from '@/lib/casos';
 import { db } from '@/lib/firebase';
 
 export type Caso = {
@@ -18,6 +18,8 @@ export type Caso = {
   latitude: number;
   longitude: number;
   endereco: string | null;
+  /** Casos de antes do campo existir ficam sem espécie. */
+  especie: Especie | null;
   situacao: Situacao[];
   urgencia: Urgencia;
   descricao: string | null;
@@ -27,9 +29,6 @@ export type Caso = {
   /** Distância até você, em metros. */
   distancia: number;
 };
-
-/** Status em que o animal ainda precisa de ajuda (os outros saem do mapa). */
-const STATUS_ATIVOS = ['avistado', 'a_caminho'];
 
 const PESO_URGENCIA: Record<Urgencia, number> = { alta: 0, media: 1, baixa: 2 };
 
@@ -47,6 +46,7 @@ export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro)
     latitude: geo.latitude,
     longitude: geo.longitude,
     endereco: (d.endereco as string) ?? null,
+    especie: ESPECIES.includes(d.especie as Especie) ? (d.especie as Especie) : null,
     situacao: Array.isArray(d.situacao) ? (d.situacao as Situacao[]) : [],
     urgencia,
     descricao: (d.descricao as string) ?? null,
@@ -85,7 +85,7 @@ export function ouvirCasosProximos(
         const lista: Caso[] = [];
         snap.forEach((doc) => {
           const c = paraCaso(doc.id, doc.data(), centro);
-          if (c && c.distancia <= raioKm * 1000 && STATUS_ATIVOS.includes(c.status)) lista.push(c);
+          if (c && c.distancia <= raioKm * 1000 && (STATUS_ATIVOS as readonly string[]).includes(c.status)) lista.push(c);
         });
         porFaixa.set(i, lista);
         aoMudar(ordenar([...porFaixa.values()].flat()));

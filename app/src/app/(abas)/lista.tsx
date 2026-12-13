@@ -1,16 +1,24 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '@/components/botao';
+import { BotaoFiltros } from '@/components/botao-filtros';
 import { CardCaso } from '@/components/card-caso';
+import { PainelFiltros } from '@/components/painel-filtros';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
 import { RAIO_KM, useCasosProximos } from '@/hooks/use-casos-proximos';
+import { contarFiltros, SEM_FILTROS } from '@/lib/filtros-casos';
 
-/** Lista de casos (RF04): os mesmos do mapa, do mais perto para o mais longe. */
+/** Lista de casos (RF04, RF05): os mesmos do mapa, com os mesmos filtros, do mais perto para o mais longe. */
 export default function TelaLista() {
-  const { estado, recarregar } = useCasosProximos();
+  const { estado, recarregar, filtros, setFiltros, filtrados } = useCasosProximos();
+  const [painelAberto, setPainelAberto] = useState(false);
+  const total = estado.tipo === 'ok' ? estado.casos.length : 0;
+  const filtrando = contarFiltros(filtros) > 0;
+  const escondidosPeloFiltro = filtrando && total > 0;
 
   return (
     <SafeAreaView style={styles.tela} edges={['top']}>
@@ -28,6 +36,14 @@ export default function TelaLista() {
             </Texto>
           </View>
         </View>
+        <View style={styles.linhaFiltros}>
+          <BotaoFiltros onPress={() => setPainelAberto(true)} />
+          {escondidosPeloFiltro ? (
+            <Texto estilo="legenda" cor={Cores.textoSecundario} style={styles.flex}>
+              {filtrados.length} de {total} casos
+            </Texto>
+          ) : null}
+        </View>
       </View>
 
       {estado.tipo === 'carregando' ? (
@@ -43,12 +59,20 @@ export default function TelaLista() {
         </View>
       ) : (
         <FlatList
-          data={estado.casos}
+          data={filtrados}
           keyExtractor={(c) => c.id}
           renderItem={({ item }) => <CardCaso caso={item} />}
           contentContainerStyle={styles.lista}
           refreshControl={<RefreshControl refreshing={false} onRefresh={recarregar} tintColor={Cores.textoPrimario} />}
           ListEmptyComponent={
+            escondidosPeloFiltro ? (
+              <View style={styles.vazio}>
+                <Texto estilo="card" style={styles.centro}>
+                  Nenhum caso com esses filtros
+                </Texto>
+                <Botao rotulo="Limpar filtros" estilo="contorno" onPress={() => setFiltros(SEM_FILTROS)} />
+              </View>
+            ) : (
             <View style={styles.vazio}>
               <Texto estilo="card" style={styles.centro}>
                 Nenhum caso num raio de {RAIO_KM} km
@@ -57,6 +81,7 @@ export default function TelaLista() {
                 Viu algum animal precisando de ajuda? Toque no + para avisar.
               </Texto>
             </View>
+            )
           }
           ListFooterComponent={
             !estado.usandoMeuLocal ? (
@@ -67,6 +92,8 @@ export default function TelaLista() {
           }
         />
       )}
+
+      <PainelFiltros visivel={painelAberto} aoFechar={() => setPainelAberto(false)} />
     </SafeAreaView>
   );
 }
@@ -75,6 +102,8 @@ const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: Cores.fundoApp },
   cabecalho: { paddingHorizontal: Espaco.xl, paddingTop: Espaco.sm, gap: Espaco.md, paddingBottom: Espaco.md },
   forte: { fontFamily: Fontes.textoForte },
+  flex: { flex: 1 },
+  linhaFiltros: { flexDirection: 'row', alignItems: 'center', gap: Espaco.md },
   centro: { textAlign: 'center' },
   alternar: { flexDirection: 'row', backgroundColor: Cores.fundoPrimarioSuave, borderRadius: Raio.md, padding: 4 },
   opcao: { flex: 1, alignItems: 'center', paddingVertical: Espaco.sm, borderRadius: 9 },

@@ -51,6 +51,7 @@ service cloud.firestore {
       allow create: if contaReal()
         && request.resource.data.keys().hasAll(['foto', 'localizacao', 'geohash', 'situacao', 'urgencia'])
         && request.resource.data.status == 'avistado'
+        && request.resource.data.get('especie', null) in [null, 'Cachorro', 'Gato', 'Outro']
         && !('autorId' in request.resource.data);
 
       // "Estou indo" e mudanças de status passam por Cloud Functions (validam RN07 e RN08).

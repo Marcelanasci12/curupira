@@ -19,7 +19,7 @@ import { Icone } from '@/components/icone';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth';
-import { publicarCaso, SITUACOES, type Situacao, type Urgencia } from '@/lib/casos';
+import { ESPECIES, publicarCaso, SITUACOES, type Especie, type Situacao, type Urgencia } from '@/lib/casos';
 import { escolherDaGaleria, tirarFoto, type ResultadoFoto } from '@/lib/foto';
 import { descreverLocal, obterLocalAtual, type Local } from '@/lib/localizacao';
 
@@ -41,6 +41,7 @@ export default function TelaReportar() {
   const [foto, setFoto] = useState<string | null>(null);
   const [avisoFoto, setAvisoFoto] = useState('');
   const [local, setLocal] = useState<EstadoLocal>({ tipo: 'buscando' });
+  const [especie, setEspecie] = useState<Especie | null>(null);
   const [situacao, setSituacao] = useState<Situacao[]>([]);
   const [urgencia, setUrgencia] = useState<Urgencia | null>(null);
   const [descricao, setDescricao] = useState('');
@@ -84,18 +85,19 @@ export default function TelaReportar() {
     const faltando: string[] = [];
     if (!foto) faltando.push('a foto');
     if (local.tipo !== 'ok') faltando.push('o local');
+    if (!especie) faltando.push('o tipo de animal');
     if (!situacao.length) faltando.push('a situação');
     if (!urgencia) faltando.push('a urgência');
     if (faltando.length) {
       setErro(`Falta ${faltando.join(', ').replace(/, ([^,]*)$/, ' e $1')}.`);
       return;
     }
-    if (!usuario || local.tipo !== 'ok' || !foto || !urgencia) return;
+    if (!usuario || local.tipo !== 'ok' || !foto || !especie || !urgencia) return;
     setErro('');
     setEnviando(true);
     try {
       const r = await publicarCaso(
-        { local: local.local, situacao, urgencia, anonimo, descricao, fotoLocal: foto },
+        { local: local.local, especie, situacao, urgencia, anonimo, descricao, fotoLocal: foto },
         usuario.uid,
       );
       setPublicado({ pendente: r.pendente });
@@ -216,6 +218,33 @@ export default function TelaReportar() {
                   </Texto>
                 </Pressable>
               ) : null}
+            </View>
+          </View>
+
+          {/* Espécie (usada nos filtros, RF05) */}
+          <View style={styles.grupo}>
+            <Texto estilo="pequeno" style={styles.forte}>
+              Que animal é
+            </Texto>
+            <View style={styles.linha}>
+              {ESPECIES.map((e) => {
+                const ativo = especie === e;
+                return (
+                  <Pressable
+                    key={e}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: ativo }}
+                    onPress={() => {
+                      setEspecie(e);
+                      setErro('');
+                    }}
+                    style={[styles.nivel, ativo && styles.pilulaAtiva]}>
+                    <Texto estilo="pequeno" cor={ativo ? Cores.textoSobreCor : Cores.textoPrincipal} style={styles.forte}>
+                      {e}
+                    </Texto>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
 

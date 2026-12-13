@@ -4,16 +4,17 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '@/components/botao';
+import { BotaoFiltros } from '@/components/botao-filtros';
 import { CardCaso } from '@/components/card-caso';
 import { Icone } from '@/components/icone';
 import { MapaCasos } from '@/components/mapa-casos';
+import { PainelFiltros } from '@/components/painel-filtros';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth';
 import { RAIO_KM, useCasosProximos } from '@/hooks/use-casos-proximos';
 import type { Caso } from '@/lib/casos-proximos';
-
-type Filtro = 'todos' | 'urgentes';
+import { contarFiltros, soUrgentes } from '@/lib/filtros-casos';
 
 function resumo(qtd: number) {
   if (qtd === 0) return `Nenhum animal precisando de ajuda num raio de ${RAIO_KM} km`;
@@ -24,13 +25,14 @@ function resumo(qtd: number) {
 /** Início (RF04): mapa com os casos próximos em tempo real. */
 export default function TelaMapa() {
   const { usuario } = useAuth();
-  const { estado, recarregar } = useCasosProximos();
-  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const { estado, recarregar, filtros, setFiltros, filtrados: casos } = useCasosProximos();
+  const [painelAberto, setPainelAberto] = useState(false);
   const [selecionado, setSelecionado] = useState<Caso | null>(null);
 
   const primeiroNome = usuario?.displayName?.split(' ')[0];
   const todos = estado.tipo === 'ok' ? estado.casos : [];
-  const casos = filtro === 'urgentes' ? todos.filter((c) => c.urgencia === 'alta') : todos;
+  const urgentes = soUrgentes(filtros);
+  const filtrando = contarFiltros(filtros) > 0;
   // O card mostra o caso tocado no mapa; se nenhum, o mais próximo.
   const emDestaque = (selecionado && casos.find((c) => c.id === selecionado.id)) || casos[0];
 
@@ -44,7 +46,11 @@ export default function TelaMapa() {
           <Icone nome="sino" />
         </View>
         <Texto cor={Cores.textoSecundario}>
-          {estado.tipo === 'ok' ? resumo(todos.length) : 'Buscando casos perto de você…'}
+          {estado.tipo !== 'ok'
+            ? 'Buscando casos perto de você…'
+            : filtrando && todos.length > 0
+              ? `Mostrando ${casos.length} de ${todos.length} casos perto de você`
+              : resumo(todos.length)}
         </Texto>
       </View>
 
@@ -66,21 +72,17 @@ export default function TelaMapa() {
 
         <View style={styles.sobreTopo} pointerEvents="box-none">
           <View style={styles.linha}>
-            {(['todos', 'urgentes'] as Filtro[]).map((f) => {
-              const ativo = filtro === f;
-              return (
-                <Pressable
-                  key={f}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: ativo }}
-                  onPress={() => setFiltro(f)}
-                  style={[styles.pilula, ativo && styles.pilulaAtiva]}>
-                  <Texto estilo="pequeno" cor={ativo ? Cores.textoSobreCor : Cores.textoPrincipal}>
-                    {f === 'todos' ? 'Todos' : 'Urgentes'}
-                  </Texto>
-                </Pressable>
-              );
-            })}
+            <BotaoFiltros onPress={() => setPainelAberto(true)} />
+            {/* Atalho: só urgência alta, mantendo os outros filtros */}
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: urgentes }}
+              onPress={() => setFiltros({ ...filtros, urgencia: urgentes ? [] : ['alta'] })}
+              style={[styles.pilula, urgentes && styles.pilulaUrgente]}>
+              <Texto estilo="pequeno" cor={urgentes ? Cores.textoSobreCor : Cores.textoPrincipal}>
+                Urgentes
+              </Texto>
+            </Pressable>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -106,14 +108,25 @@ export default function TelaMapa() {
           ) : estado.tipo === 'ok' ? (
             <View style={styles.vazio}>
               <Texto estilo="pequeno" cor={Cores.textoSecundario} style={styles.textoCentro}>
-                {filtro === 'urgentes'
-                  ? 'Nenhum caso urgente agora.'
+                {filtrando && todos.length > 0
+                  ? urgentes && contarFiltros(filtros) === 1
+                    ? 'Nenhum caso urgente agora.'
+                    : 'Nenhum caso com esses filtros.'
                   : 'Viu algum animal precisando de ajuda? Toque no + para avisar.'}
               </Texto>
+              {filtrando && todos.length > 0 ? (
+                <Pressable accessibilityRole="button" onPress={() => setPainelAberto(true)} style={styles.linkVazio}>
+                  <Texto estilo="pequeno" cor={Cores.textoPrimario} style={styles.forte}>
+                    Mudar filtros
+                  </Texto>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
         </View>
       </View>
+
+      <PainelFiltros visivel={painelAberto} aoFechar={() => setPainelAberto(false)} />
     </SafeAreaView>
   );
 }
@@ -148,7 +161,8 @@ const styles = StyleSheet.create({
     borderColor: Cores.bordaPadrao,
     backgroundColor: Cores.fundoSuperficie,
   },
-  pilulaAtiva: { backgroundColor: Cores.fundoPrimario, borderColor: Cores.fundoPrimario },
+  pilulaUrgente: { backgroundColor: Cores.urgenciaAlta, borderColor: Cores.urgenciaAlta },
+  linkVazio: { alignSelf: 'center', marginTop: Espaco.sm },
   denuncia: { borderColor: Cores.fundoDestaqueSuave, backgroundColor: Cores.fundoDestaqueSuave },
   verLista: { alignSelf: 'flex-end', borderColor: Cores.bordaDivisor },
   vazio: {
