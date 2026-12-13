@@ -43,7 +43,7 @@ A consulta de protocolo é feita por uma Cloud Function, que devolve **só o sta
 | Coleção | Conteúdo | Quem lê |
 | --- | --- | --- |
 | `usuarios` | Tipo de conta, dados básicos, raio de notificação | O próprio usuário |
-| `casos` | Foto, localização, geohash, situação, urgência, status, anônimo | Todos |
+| `casos` | Foto, localização, geohash, espécie, situação, urgência, status, anônimo | Todos |
 | `casos/{id}/atualizacoes` | Linha do tempo do caso | Todos |
 | `casos/{id}/comentarios` | Comentários | Todos |
 | `casos_autores` | Autor real de cada caso (separado, para manter o anonimato) | Só administradores |

@@ -4,14 +4,27 @@ import { geohashForLocation } from 'geofire-common';
 import { db } from '@/lib/firebase';
 import type { Local } from '@/lib/localizacao';
 
+export const ESPECIES = ['Cachorro', 'Gato', 'Outro'] as const;
+export type Especie = (typeof ESPECIES)[number];
+
 export const SITUACOES = ['Machucado', 'Filhote', 'Parece perdido', 'Com filhotes', 'Assustado'] as const;
 export type Situacao = (typeof SITUACOES)[number];
 
 export const URGENCIAS = ['alta', 'media', 'baixa'] as const;
 export type Urgencia = (typeof URGENCIAS)[number];
 
+/** Status em que o animal ainda precisa de ajuda (os outros saem do mapa). */
+export const STATUS_ATIVOS = ['avistado', 'a_caminho'] as const;
+export type StatusAtivo = (typeof STATUS_ATIVOS)[number];
+
+export const ROTULO_STATUS: Record<StatusAtivo, string> = {
+  avistado: 'Avistado',
+  a_caminho: 'Alguém a caminho',
+};
+
 export type NovoCaso = {
   local: Local;
+  especie: Especie;
   situacao: Situacao[];
   urgencia: Urgencia;
   anonimo: boolean;
@@ -37,6 +50,7 @@ export async function publicarCaso(caso: NovoCaso, autorId: string): Promise<Res
     localizacao: new GeoPoint(latitude, longitude),
     geohash: geohashForLocation([latitude, longitude]),
     endereco: endereco ?? null,
+    especie: caso.especie,
     situacao: caso.situacao,
     urgencia: caso.urgencia,
     descricao: caso.descricao?.trim() || null,

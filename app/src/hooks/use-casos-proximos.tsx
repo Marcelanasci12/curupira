@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { ouvirCasosProximos, type Caso, type Centro } from '@/lib/casos-proximos';
+import { filtrarCasos, SEM_FILTROS, type FiltrosCasos } from '@/lib/filtros-casos';
 import { obterLocalAtual } from '@/lib/localizacao';
 
 /** Raio padrão da busca de casos. */
@@ -14,7 +15,15 @@ export type EstadoCasos =
   | { tipo: 'ok'; casos: Caso[]; centro: Centro; usandoMeuLocal: boolean }
   | { tipo: 'erro'; mensagem: string };
 
-type Valor = { estado: EstadoCasos; recarregar: () => void };
+type Valor = {
+  estado: EstadoCasos;
+  recarregar: () => void;
+  /** Filtros de RF05, os mesmos no mapa e na lista. */
+  filtros: FiltrosCasos;
+  setFiltros: (f: FiltrosCasos) => void;
+  /** Casos já filtrados (vazio enquanto carrega ou com erro). */
+  filtrados: Caso[];
+};
 
 const Contexto = createContext<Valor | null>(null);
 
@@ -22,6 +31,12 @@ const Contexto = createContext<Valor | null>(null);
 export function CasosProximosProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoCasos>({ tipo: 'carregando' });
   const [tentativa, setTentativa] = useState(0);
+  const [filtros, setFiltros] = useState<FiltrosCasos>(SEM_FILTROS);
+
+  const filtrados = useMemo(
+    () => (estado.tipo === 'ok' ? filtrarCasos(estado.casos, filtros) : []),
+    [estado, filtros],
+  );
 
   useEffect(() => {
     let parar: (() => void) | undefined;
@@ -54,7 +69,9 @@ export function CasosProximosProvider({ children }: { children: ReactNode }) {
     setTentativa((t) => t + 1);
   }, []);
 
-  return <Contexto.Provider value={{ estado, recarregar }}>{children}</Contexto.Provider>;
+  return (
+    <Contexto.Provider value={{ estado, recarregar, filtros, setFiltros, filtrados }}>{children}</Contexto.Provider>
+  );
 }
 
 export function useCasosProximos() {
