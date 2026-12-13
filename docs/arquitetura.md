@@ -45,7 +45,8 @@ A consulta de protocolo é feita por uma Cloud Function, que devolve **só o sta
 | `usuarios` | Tipo de conta, dados básicos, raio de notificação | O próprio usuário |
 | `casos` | Foto, localização, geohash, espécie, situação, urgência, status, anônimo | Todos |
 | `casos/{id}/atualizacoes` | Linha do tempo do caso | Todos |
-| `casos/{id}/comentarios` | Comentários | Todos |
+| `casos/{id}/comentarios` | Comentários (sem `autorId` quando a pessoa não mostra o nome) | Todos |
+| `comentarios_autores` | Autor real de cada comentário, para moderação | Só administradores |
 | `casos_autores` | Autor real de cada caso (separado, para manter o anonimato) | Só administradores |
 | `animais_adocao` | Perfil do animal e responsável | Todos |
 | `interesses_adocao` | Formulários enviados e decisão | Adotante e responsável |

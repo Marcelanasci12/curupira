@@ -2,11 +2,21 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '@/components/botao';
 import { ChipUrgencia } from '@/components/chip-urgencia';
+import { ComentariosCaso } from '@/components/comentarios-caso';
 import { Icone } from '@/components/icone';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
@@ -120,101 +130,106 @@ export default function TelaCaso() {
 
   return (
     <SafeAreaView style={styles.tela}>
-      <ScrollView contentContainerStyle={styles.conteudo}>
-        {topo}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+          {topo}
 
-        <View style={styles.foto}>
-          {caso.foto ? (
-            <Image source={{ uri: caso.foto }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Foto do animal" />
-          ) : (
-            <>
-              <Icone nome="camera" cor={Cores.textoPrimario} tamanho={32} />
-              <Texto estilo="legenda" cor={Cores.textoSecundario}>
-                Foto ainda não disponível
+          <View style={styles.foto}>
+            {caso.foto ? (
+              <Image source={{ uri: caso.foto }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Foto do animal" />
+            ) : (
+              <>
+                <Icone nome="camera" cor={Cores.textoPrimario} tamanho={32} />
+                <Texto estilo="legenda" cor={Cores.textoSecundario}>
+                  Foto ainda não disponível
+                </Texto>
+              </>
+            )}
+          </View>
+
+          <View style={styles.bloco}>
+            <View style={styles.linha}>
+              <ChipUrgencia nivel={caso.urgencia} />
+              {caso.especie ? (
+                <View style={styles.chipNeutro}>
+                  <Texto estilo="legenda">{caso.especie}</Texto>
+                </View>
+              ) : null}
+            </View>
+            <Texto estilo="secao">{tituloDoCaso(caso)}</Texto>
+            {caso.endereco ? <Texto estilo="pequeno">{caso.endereco}</Texto> : null}
+            <Texto estilo="legenda" cor={Cores.textoSecundario}>
+              {meta}
+            </Texto>
+            {caso.descricao ? <Texto style={styles.descricao}>{caso.descricao}</Texto> : null}
+          </View>
+
+          <Pressable accessibilityRole="link" onPress={comoChegar} style={styles.linha}>
+            <Icone nome="mapa" cor={Cores.textoPrimario} tamanho={18} />
+            <Texto estilo="pequeno" cor={Cores.textoPrimario} style={styles.forte}>
+              Como chegar
+            </Texto>
+          </Pressable>
+
+          {/* Estou indo (RF06 / RN07) */}
+          <View style={[styles.caixa, caso.indo && styles.caixaIndo]} accessibilityLiveRegion="polite">
+            {!ativo ? (
+              <Texto estilo="pequeno">
+                Este caso já foi atualizado ({caso.status.replace('_', ' ')}) e não precisa de alguém a caminho.
               </Texto>
-            </>
-          )}
-        </View>
-
-        <View style={styles.bloco}>
-          <View style={styles.linha}>
-            <ChipUrgencia nivel={caso.urgencia} />
-            {caso.especie ? (
-              <View style={styles.chipNeutro}>
-                <Texto estilo="legenda">{caso.especie}</Texto>
-              </View>
+            ) : meu && caso.indo ? (
+              <>
+                <Texto estilo="card">Você está a caminho</Texto>
+                <Texto estilo="pequeno" cor={Cores.textoSecundario}>
+                  Vale até {hora(caso.indo.ate)}. Depois disso, outra pessoa pode marcar que está indo.
+                </Texto>
+                <Botao
+                  rotulo="Ainda estou indo"
+                  estilo="verde"
+                  onPress={() => executar('indo')}
+                  carregando={enviando === 'indo'}
+                  desabilitado={!!enviando}
+                />
+                <Botao
+                  rotulo="Desistir"
+                  estilo="contornoVermelho"
+                  onPress={() => executar('desistir')}
+                  carregando={enviando === 'desistir'}
+                  desabilitado={!!enviando}
+                />
+              </>
+            ) : caso.indo ? (
+              <>
+                <Texto estilo="card">{ROTULO_STATUS.a_caminho}</Texto>
+                <Texto estilo="pequeno" cor={Cores.textoSecundario}>
+                  Outra pessoa já está indo ajudar. Se ela não atualizar até {hora(caso.indo.ate)}, o caso fica livre de novo.
+                </Texto>
+              </>
+            ) : (
+              <>
+                <Botao rotulo="Estou indo" onPress={() => executar('indo')} carregando={enviando === 'indo'} />
+                <Texto estilo="legenda" cor={Cores.textoSecundario} style={styles.textoCentro}>
+                  Você terá 3 horas para chegar. Só uma pessoa vai por vez, para ninguém perder a viagem.
+                </Texto>
+              </>
+            )}
+            {erro ? (
+              <Texto estilo="pequeno" cor={Cores.urgenciaAlta}>
+                {erro}
+              </Texto>
             ) : null}
           </View>
-          <Texto estilo="secao">{tituloDoCaso(caso)}</Texto>
-          {caso.endereco ? <Texto estilo="pequeno">{caso.endereco}</Texto> : null}
-          <Texto estilo="legenda" cor={Cores.textoSecundario}>
-            {meta}
-          </Texto>
-          {caso.descricao ? <Texto style={styles.descricao}>{caso.descricao}</Texto> : null}
-        </View>
 
-        <Pressable accessibilityRole="link" onPress={comoChegar} style={styles.linha}>
-          <Icone nome="mapa" cor={Cores.textoPrimario} tamanho={18} />
-          <Texto estilo="pequeno" cor={Cores.textoPrimario} style={styles.forte}>
-            Como chegar
-          </Texto>
-        </Pressable>
-
-        {/* Estou indo (RF06 / RN07) */}
-        <View style={[styles.caixa, caso.indo && styles.caixaIndo]} accessibilityLiveRegion="polite">
-          {!ativo ? (
-            <Texto estilo="pequeno">
-              Este caso já foi atualizado ({caso.status.replace('_', ' ')}) e não precisa de alguém a caminho.
-            </Texto>
-          ) : meu && caso.indo ? (
-            <>
-              <Texto estilo="card">Você está a caminho</Texto>
-              <Texto estilo="pequeno" cor={Cores.textoSecundario}>
-                Vale até {hora(caso.indo.ate)}. Depois disso, outra pessoa pode marcar que está indo.
-              </Texto>
-              <Botao
-                rotulo="Ainda estou indo"
-                estilo="verde"
-                onPress={() => executar('indo')}
-                carregando={enviando === 'indo'}
-                desabilitado={!!enviando}
-              />
-              <Botao
-                rotulo="Desistir"
-                estilo="contornoVermelho"
-                onPress={() => executar('desistir')}
-                carregando={enviando === 'desistir'}
-                desabilitado={!!enviando}
-              />
-            </>
-          ) : caso.indo ? (
-            <>
-              <Texto estilo="card">{ROTULO_STATUS.a_caminho}</Texto>
-              <Texto estilo="pequeno" cor={Cores.textoSecundario}>
-                Outra pessoa já está indo ajudar. Se ela não atualizar até {hora(caso.indo.ate)}, o caso fica livre de novo.
-              </Texto>
-            </>
-          ) : (
-            <>
-              <Botao rotulo="Estou indo" onPress={() => executar('indo')} carregando={enviando === 'indo'} />
-              <Texto estilo="legenda" cor={Cores.textoSecundario} style={styles.textoCentro}>
-                Você terá 3 horas para chegar. Só uma pessoa vai por vez, para ninguém perder a viagem.
-              </Texto>
-            </>
-          )}
-          {erro ? (
-            <Texto estilo="pequeno" cor={Cores.urgenciaAlta}>
-              {erro}
-            </Texto>
-          ) : null}
-        </View>
-      </ScrollView>
+          <ComentariosCaso casoId={caso.id} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: Cores.fundoApp },
+  flex: { flex: 1 },
   conteudo: { padding: Espaco.xl, gap: Espaco.lg, paddingBottom: Espaco.xxxl },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Espaco.xxl },
   textoCentro: { textAlign: 'center' },
