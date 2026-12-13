@@ -28,7 +28,7 @@ async function cliente(nome) {
   const db = f.getFirestore(app);
   f.connectFirestoreEmulator(db, '127.0.0.1', 8080);
   const { user } = await createUserWithEmailAndPassword(auth, `${nome}${Date.now()}@t.com`, 'senha123');
-  return { db, uid: user.uid };
+  return { db, uid: user.uid, email: user.email };
 }
 
 (async () => {
@@ -48,6 +48,51 @@ async function cliente(nome) {
   await espera('criar caso com espécie válida', lote.commit(), true);
   await espera('criar caso com espécie inválida', f.setDoc(f.doc(f.collection(a.db, 'casos')), {
     foto: null, localizacao: new f.GeoPoint(0, 0), geohash: 'x', situacao: [], urgencia: 'alta', status: 'avistado', especie: 'Dragão',
+  }), false);
+
+  // Revisão: validação do caso novo e de casos_autores
+  const casoBase = {
+    foto: null, fotoPendente: true, localizacao: new f.GeoPoint(-9.65, -35.7), geohash: '7nh', endereco: null,
+    especie: 'Cachorro', situacao: ['Machucado'], urgencia: 'media', descricao: null, anonimo: false,
+    status: 'avistado',
+  };
+  const novoCaso = (c, extra = {}, { semAutor = false, id } = {}) => {
+    const r = id ? f.doc(c.db, 'casos', id) : f.doc(f.collection(c.db, 'casos'));
+    const l = f.writeBatch(c.db);
+    l.set(r, { ...casoBase, criadoEm: ts(), atualizadoEm: ts(), ...extra });
+    if (!semAutor) l.set(f.doc(c.db, 'casos_autores', r.id), { autorId: c.uid, criadoEm: ts() });
+    return l.commit();
+  };
+  await espera('caso com foto externa', novoCaso(b, { foto: 'https://exemplo.com/x.jpg' }), false);
+  await espera('caso com campo extra', novoCaso(b, { autorNome: 'Bia' }), false);
+  await espera('caso sem situação', novoCaso(b, { situacao: [] }), false);
+  await espera('caso com situação inventada', novoCaso(b, { situacao: ['Voando'] }), false);
+  await espera('caso com descrição de 301 caracteres', novoCaso(b, { descricao: 'x'.repeat(301) }), false);
+  await espera('caso já "a caminho"', novoCaso(b, { status: 'a_caminho' }), false);
+  await espera('caso sem registro de autoria', novoCaso(b, {}, { semAutor: true }), false);
+  await espera('caso válido da Bia', novoCaso(b), true);
+  await espera('reenvio da fila com o mesmo id (já chegou)', novoCaso(a, {}, { id: ref.id }), false);
+  await espera('registro de autoria solto', f.setDoc(f.doc(b.db, 'casos_autores', 'naoexiste123'), { autorId: b.uid, criadoEm: ts() }), false);
+  await espera('reivindicar autoria do caso da Ana', f.setDoc(f.doc(b.db, 'casos_autores', ref.id), { autorId: b.uid, criadoEm: ts() }), false);
+
+  // Revisão: perfil
+  const perfil = (c, extra = {}) =>
+    f.setDoc(f.doc(c.db, 'usuarios', c.uid), { nome: 'Bia Souza', email: c.email, raioNotificacaoKm: 3, criadoEm: ts(), ...extra });
+  await espera('perfil válido', perfil(b), true);
+  await espera('perfil com e-mail de outra pessoa', perfil(b, { email: 'outra@t.com' }), false);
+  await espera('perfil com raio de 999 km', perfil(b, { raioNotificacaoKm: 999 }), false);
+  await espera('perfil de outra pessoa', f.setDoc(f.doc(b.db, 'usuarios', a.uid), { nome: 'X', criadoEm: ts() }), false);
+
+  // Revisão: comentário e denúncia em caso que não existe
+  {
+    const r = f.doc(f.collection(a.db, 'casos', 'naoexiste123', 'comentarios'));
+    const l = f.writeBatch(a.db);
+    l.set(r, { autorId: a.uid, autorNome: 'Ana', texto: 'oi', criadoEm: ts() });
+    l.set(f.doc(a.db, 'comentarios_autores', `naoexiste123_${r.id}`), { casoId: 'naoexiste123', comentarioId: r.id, autorId: a.uid, criadoEm: ts() });
+    await espera('comentário em caso inexistente', l.commit(), false);
+  }
+  await espera('denúncia de caso inexistente', f.setDoc(f.doc(a.db, 'denuncias_conteudo', `caso_naoexiste123_${a.uid}`), {
+    tipo: 'caso', casoId: 'naoexiste123', comentarioId: null, motivo: 'Spam', detalhes: null, denuncianteId: a.uid, criadoEm: ts(),
   }), false);
 
   const refB = f.doc(b.db, 'casos', ref.id);

@@ -33,10 +33,15 @@ service cloud.firestore {
     match /usuarios/{uid} {
       // Só os campos do perfil; papéis (admin, ONG) nunca ficam aqui, e sim nos custom claims.
       function perfilValido() {
-        return request.resource.data.keys().hasOnly(['nome', 'email', 'raioNotificacaoKm', 'criadoEm'])
-          && request.resource.data.nome is string
-          && request.resource.data.nome.size() > 0
-          && request.resource.data.nome.size() <= 80;
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nome', 'email', 'raioNotificacaoKm', 'criadoEm'])
+          && d.nome is string
+          && d.nome.size() > 0
+          && d.nome.size() <= 80
+          // O e-mail do perfil é sempre o da conta (não dá para gravar o de outra pessoa).
+          && (!('email' in d) || d.email == request.auth.token.email)
+          && (!('raioNotificacaoKm' in d)
+              || (d.raioNotificacaoKm is number && d.raioNotificacaoKm >= 1 && d.raioNotificacaoKm <= 50));
       }
       allow read: if souEu(uid) || admin();
       allow create, update: if contaReal() && souEu(uid) && perfilValido();
@@ -47,13 +52,31 @@ service cloud.firestore {
     match /casos/{casoId} {
       allow read: if true;
 
-      // O caso nunca guarda o autor (anonimato). O autor fica em casos_autores.
-      allow create: if contaReal()
-        && request.resource.data.keys().hasAll(['foto', 'localizacao', 'geohash', 'situacao', 'urgencia'])
-        && request.resource.data.status == 'avistado'
-        && request.resource.data.get('especie', null) in [null, 'Cachorro', 'Gato', 'Outro']
-        && !('autorId' in request.resource.data)
-        && !('indoUid' in request.resource.data);
+      // O caso nunca guarda o autor (anonimato): o autor fica em casos_autores, criado no mesmo lote.
+      // Só os campos que o app grava, com tipos e tamanhos conferidos.
+      function casoNovoValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['foto', 'fotoPendente', 'localizacao', 'geohash', 'endereco', 'especie',
+                                 'situacao', 'urgencia', 'descricao', 'anonimo', 'status', 'criadoEm', 'atualizadoEm'])
+          && d.keys().hasAll(['foto', 'localizacao', 'geohash', 'situacao', 'urgencia', 'status', 'criadoEm'])
+          // Até o Storage existir, nenhum caso pode apontar para uma foto (evita links externos).
+          && d.foto == null
+          && d.get('fotoPendente', true) is bool
+          && d.localizacao is latlng
+          && d.geohash is string && d.geohash.size() > 0 && d.geohash.size() <= 12
+          && d.situacao is list && d.situacao.size() >= 1 && d.situacao.size() <= 5
+          && d.situacao.hasOnly(['Machucado', 'Filhote', 'Parece perdido', 'Com filhotes', 'Assustado'])
+          && d.urgencia in ['alta', 'media', 'baixa']
+          && d.get('especie', null) in [null, 'Cachorro', 'Gato', 'Outro']
+          && (d.get('descricao', null) == null || (d.descricao is string && d.descricao.size() <= 300))
+          && (d.get('endereco', null) == null || (d.endereco is string && d.endereco.size() <= 200))
+          && d.get('anonimo', true) is bool
+          && d.status == 'avistado'
+          && d.criadoEm == request.time
+          && d.get('atualizadoEm', request.time) == request.time
+          && existsAfter(/databases/$(database)/documents/casos_autores/$(casoId));
+      }
+      allow create: if contaReal() && casoNovoValido();
 
       // "Estou indo" (RF06 / RN07), sem Cloud Function: uma pessoa por vez, por 3 horas.
       // A expiração é calculada a partir de indoEm; ninguém precisa limpar o campo.
@@ -102,6 +125,7 @@ service cloud.firestore {
           return d.keys().hasOnly(['autorId', 'autorNome', 'texto', 'criadoEm'])
             && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 500
             && d.criadoEm == request.time
+            && exists(/databases/$(database)/documents/casos/$(casoId))
             && ((d.autorId == request.auth.uid && (d.autorNome == null || (d.autorNome is string && d.autorNome.size() <= 40)))
               || (d.autorId == null && d.autorNome == null))
             // O registro de autoria precisa ser criado junto (mesmo lote).
@@ -123,8 +147,14 @@ service cloud.firestore {
     }
 
     // Autor real de cada caso, separado para manter o anonimato
+    // Só junto com o próprio caso (mesmo lote): não dá para criar registro solto nem
+    // reivindicar a autoria de um caso que já existe.
     match /casos_autores/{casoId} {
-      allow create: if contaReal() && request.resource.data.autorId == request.auth.uid;
+      allow create: if contaReal()
+        && request.resource.data.keys().hasOnly(['autorId', 'criadoEm'])
+        && request.resource.data.autorId == request.auth.uid
+        && !exists(/databases/$(database)/documents/casos/$(casoId))
+        && existsAfter(/databases/$(database)/documents/casos/$(casoId));
       allow read, update, delete: if admin();
     }
 
@@ -144,6 +174,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['tipo', 'casoId', 'comentarioId', 'motivo', 'detalhes', 'denuncianteId', 'criadoEm'])
           && d.denuncianteId == uid
           && d.casoId is string
+          && exists(/databases/$(database)/documents/casos/$(d.casoId))
           && ((d.tipo == 'caso' && d.comentarioId == null
                 && denunciaId == 'caso_' + d.casoId + '_' + uid)
             || (d.tipo == 'comentario' && d.comentarioId is string

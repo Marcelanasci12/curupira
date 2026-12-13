@@ -8,22 +8,36 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { Cores } from '@/constants/theme';
 import { ConfiguracaoFaltando } from '@/components/configuracao-faltando';
 import { AuthProvider, useAuth } from '@/contexts/auth';
 import { CasosProximosProvider } from '@/hooks/use-casos-proximos';
+import { reenviarCasosPendentes } from '@/lib/casos';
 import { configuracaoOk } from '@/lib/firebase';
 
 // Mantém a tela de abertura até as fontes e o login salvo carregarem.
 SplashScreen.preventAutoHideAsync();
 
 function Navegacao() {
-  const { carregando, logado } = useAuth();
+  const { carregando, logado, usuario } = useAuth();
+  const uid = logado ? usuario?.uid : undefined;
 
   useEffect(() => {
     if (!carregando) SplashScreen.hideAsync();
   }, [carregando]);
+
+  // RNF05: casos que ficaram sem enviar (app fechado sem internet) vão ao abrir o app
+  // e sempre que ele volta para a frente.
+  useEffect(() => {
+    if (!uid) return;
+    reenviarCasosPendentes(uid);
+    const inscricao = AppState.addEventListener('change', (s) => {
+      if (s === 'active') reenviarCasosPendentes(uid);
+    });
+    return () => inscricao.remove();
+  }, [uid]);
 
   // Não decide para onde ir antes de saber se há login salvo.
   if (carregando) return null;
