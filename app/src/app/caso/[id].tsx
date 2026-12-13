@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao } from '@/components/botao';
 import { ChipUrgencia } from '@/components/chip-urgencia';
 import { ComentariosCaso } from '@/components/comentarios-caso';
+import { PainelDenunciar } from '@/components/painel-denunciar';
 import { Icone } from '@/components/icone';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
@@ -24,6 +25,7 @@ import { useAuth } from '@/contexts/auth';
 import { useCasosProximos } from '@/hooks/use-casos-proximos';
 import { ROTULO_STATUS, STATUS_ATIVOS, type StatusAtivo } from '@/lib/casos';
 import { formatarDistancia, formatarTempo, paraCaso, tituloDoCaso, type Caso } from '@/lib/casos-proximos';
+import type { AlvoDenuncia } from '@/lib/denuncias-conteudo';
 import { desistirEstouIndo, ErroEstouIndo, marcarEstouIndo } from '@/lib/estou-indo';
 import { db } from '@/lib/firebase';
 
@@ -47,6 +49,7 @@ export default function TelaCaso() {
   const [agora, setAgora] = useState(() => new Date());
   const [enviando, setEnviando] = useState<'indo' | 'desistir' | null>(null);
   const [erro, setErro] = useState('');
+  const [alvoDenuncia, setAlvoDenuncia] = useState<AlvoDenuncia | null>(null);
 
   // O caso em tempo real: se outra pessoa marcar "Estou indo", a tela muda na hora.
   useEffect(() => {
@@ -220,9 +223,25 @@ export default function TelaCaso() {
             ) : null}
           </View>
 
-          <ComentariosCaso casoId={caso.id} />
+          <ComentariosCaso
+            casoId={caso.id}
+            aoDenunciar={(comentarioId) => setAlvoDenuncia({ tipo: 'comentario', casoId: caso.id, comentarioId })}
+          />
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAlvoDenuncia({ tipo: 'caso', casoId: caso.id })}
+            style={styles.denunciar}
+            hitSlop={8}>
+            <Icone nome="alerta" cor={Cores.textoSecundario} tamanho={16} />
+            <Texto estilo="legenda" cor={Cores.textoSecundario}>
+              Denunciar este caso
+            </Texto>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <PainelDenunciar alvo={alvoDenuncia} aoFechar={() => setAlvoDenuncia(null)} />
     </SafeAreaView>
   );
 }
@@ -262,4 +281,5 @@ const styles = StyleSheet.create({
     borderColor: Cores.bordaDivisor,
   },
   caixaIndo: { backgroundColor: Cores.fundoPrimarioSuave, borderColor: Cores.fundoPrimarioSuave },
+  denunciar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Espaco.sm },
 });

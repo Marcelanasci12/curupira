@@ -54,7 +54,7 @@ A consulta de protocolo é feita por uma Cloud Function, que devolve **só o sta
 | `ongs_documentos` | Referências aos arquivos privados | Só administradores |
 | `pedidos` | Tipo, meta, progresso, prestação de contas | Todos |
 | `denuncias_maus_tratos` | Protocolo, dados da denúncia, status | Só administradores |
-| `denuncias_conteudo` | Denúncias de posts e perfis | Só administradores |
+| `denuncias_conteudo` | Denúncias de casos e comentários (id = alvo + quem denunciou: uma por pessoa) | Só administradores |
 
 ## Papéis (custom claims do Firebase Auth)
 
