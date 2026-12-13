@@ -1,6 +1,7 @@
 import { doc, collection, GeoPoint, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { geohashForLocation } from 'geofire-common';
 
+import { entrarNaFila, reenviarFila, sairDaFila } from '@/lib/fila-casos';
 import { db } from '@/lib/firebase';
 import type { Local } from '@/lib/localizacao';
 
@@ -36,11 +37,11 @@ export type NovoCaso = {
 export type ResultadoPublicacao = { id: string; pendente: boolean };
 
 /**
- * Publica o caso. O autor fica numa coleção separada (casos_autores), visível só para
- * administradores: assim o caso pode ser anônimo de verdade (RF03, RN de anonimato).
+ * Grava o caso com um id já definido. O autor fica numa coleção separada (casos_autores),
+ * visível só para administradores: assim o caso pode ser anônimo de verdade (RF03).
  */
-export async function publicarCaso(caso: NovoCaso, autorId: string): Promise<ResultadoPublicacao> {
-  const ref = doc(collection(db, 'casos'));
+function gravarCaso(id: string, caso: NovoCaso, autorId: string) {
+  const ref = doc(db, 'casos', id);
   const { latitude, longitude, endereco } = caso.local;
   const lote = writeBatch(db);
 
@@ -60,11 +61,37 @@ export async function publicarCaso(caso: NovoCaso, autorId: string): Promise<Res
     atualizadoEm: serverTimestamp(),
   });
   lote.set(doc(db, 'casos_autores', ref.id), { autorId, criadoEm: serverTimestamp() });
+  return lote.commit();
+}
 
-  // Sem internet, o Firestore guarda e envia sozinho depois (RNF05).
+/**
+ * Publica o caso (RF02). Sem internet (RNF05), o caso fica na fila salva no aparelho
+ * e é reenviado mesmo se o app for fechado (ver fila-casos.ts).
+ */
+export async function publicarCaso(caso: NovoCaso, autorId: string): Promise<ResultadoPublicacao> {
+  const id = doc(collection(db, 'casos')).id;
+  await entrarNaFila({ id, autorId, dados: caso, salvoEm: Date.now() });
+
+  const envio = gravarCaso(id, caso, autorId).then(
+    async () => {
+      await sairDaFila(id);
+      return false;
+    },
+    async (e) => {
+      // Recusado pelas regras: não adianta reenviar. Outros erros: fica na fila.
+      if ((e as { code?: string })?.code === 'permission-denied') await sairDaFila(id);
+      throw e;
+    },
+  );
   // Não deixamos a pessoa presa esperando: após 10 s, consideramos "na fila".
-  const envio = lote.commit().then(() => false);
   const espera = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 10_000));
+  // Evita aviso de promessa rejeitada sem tratamento quando o erro chega depois dos 10 s.
+  envio.catch(() => {});
   const pendente = await Promise.race([envio, espera]);
-  return { id: ref.id, pendente };
+  return { id, pendente };
+}
+
+/** Reenvia casos que ficaram na fila de aberturas anteriores do app. */
+export function reenviarCasosPendentes(autorId: string) {
+  return reenviarFila<NovoCaso>(autorId, (item) => gravarCaso(item.id, item.dados, item.autorId));
 }
