@@ -60,6 +60,7 @@ function Navegacao() {
 
         {/* Sempre disponível: denúncia anônima não exige conta */}
         <Stack.Screen name="denuncia" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="acompanhar-denuncia" options={{ presentation: 'modal' }} />
       </Stack>
     </CasosProximosProvider>
   );

@@ -145,6 +145,46 @@ async function cliente(nome) {
   await espera('denúncia de comentário sem comentarioId', den(b, `comentario_${ref.id}_c1_${b.uid}`, { tipo: 'comentario' }), false);
   await espera('Ana lê denúncias', f.getDocs(f.collection(a.db, 'denuncias_conteudo')), false);
 
+  // Denúncia anônima de maus-tratos (RF27, RF28)
+  const anon = await (async () => {
+    const appX = initializeApp({ projectId: 'demo-curupira', apiKey: 'x' }, 'anonima');
+    const authX = getAuth(appX);
+    connectAuthEmulator(authX, 'http://127.0.0.1:9099', { disableWarnings: true });
+    const dbX = f.getFirestore(appX);
+    f.connectFirestoreEmulator(dbX, '127.0.0.1', 8080);
+    await require('firebase/auth').signInAnonymously(authX);
+    return { db: dbX };
+  })();
+  const denunciaBase = {
+    tipos: ['Abandono'], quando: 'Hoje', endereco: 'Praça da Jatiúca', localizacao: null,
+    descricao: 'Cachorro preso sem água há dias.', status: 'recebida',
+  };
+  const denunciar = (c, protocolo, extra = {}, { semProtocolo = false, semDenuncia = false } = {}) => {
+    const lote = f.writeBatch(c.db);
+    if (!semDenuncia) lote.set(f.doc(c.db, 'denuncias_maus_tratos', protocolo), { ...denunciaBase, criadoEm: ts(), ...extra });
+    if (!semProtocolo) lote.set(f.doc(c.db, 'protocolos', protocolo), { status: 'recebida', criadoEm: ts(), atualizadoEm: ts() });
+    return lote.commit();
+  };
+  const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const quatro = () => Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * 32)]).join('');
+  const sorteio = () => `CUR-${quatro()}-${quatro()}`;
+  const p1 = sorteio();
+  await espera('denúncia anônima (sem conta) com protocolo', denunciar(anon, p1), true);
+  await espera('denúncia de quem tem conta, sem guardar quem é', denunciar(a, sorteio()), true);
+  await espera('denúncia com GPS', denunciar(anon, sorteio(), { localizacao: new f.GeoPoint(-9.65, -35.7) }), true);
+  await espera('denúncia guardando quem denunciou', denunciar(a, sorteio(), { autorId: a.uid }), false);
+  await espera('denúncia sem o status público', denunciar(anon, sorteio(), {}, { semProtocolo: true }), false);
+  await espera('status público sem denúncia', denunciar(anon, sorteio(), {}, { semDenuncia: true }), false);
+  await espera('protocolo fora do formato', denunciar(anon, 'CUR-IIII-0000'), false);
+  await espera('protocolo repetido (sobrescrever)', denunciar(anon, p1), false);
+  await espera('denúncia com tipo inválido', denunciar(anon, sorteio(), { tipos: ['Qualquer'] }), false);
+  await espera('denúncia com descrição curta', denunciar(anon, sorteio(), { descricao: 'oi' }), false);
+  await espera('denúncia já como concluída', denunciar(anon, sorteio(), { status: 'concluida' }), false);
+  await espera('consultar status pelo protocolo', f.getDoc(f.doc(b.db, 'protocolos', p1)), true);
+  await espera('listar protocolos', f.getDocs(f.collection(b.db, 'protocolos')), false);
+  await espera('ler a denúncia completa', f.getDoc(f.doc(b.db, 'denuncias_maus_tratos', p1)), false);
+  await espera('mudar o status da própria denúncia', f.updateDoc(f.doc(anon.db, 'protocolos', p1), { status: 'concluida' }), false);
+
   console.log(falhas ?`\n${falhas} FALHA(S)` : '\nTODOS OS TESTES PASSARAM');
   process.exit(falhas ? 1 : 0);
 })().catch((e) => {
