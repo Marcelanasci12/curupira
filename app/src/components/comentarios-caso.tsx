@@ -22,8 +22,14 @@ function confirmar(mensagem: string, aoConfirmar: () => void) {
   ]);
 }
 
-/** Comentários do caso (RF09), em tempo real. */
-export function ComentariosCaso({ casoId }: { casoId: string }) {
+/** Comentários do caso (RF09), em tempo real. Comentários de outras pessoas podem ser denunciados (RF11). */
+export function ComentariosCaso({
+  casoId,
+  aoDenunciar,
+}: {
+  casoId: string;
+  aoDenunciar: (comentarioId: string) => void;
+}) {
   const { usuario } = useAuth();
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
   const [texto, setTexto] = useState('');
@@ -95,6 +101,16 @@ export function ComentariosCaso({ casoId }: { casoId: string }) {
                     hitSlop={8}>
                     <Texto estilo="legenda" cor={Cores.urgenciaAlta}>
                       Apagar
+                    </Texto>
+                  </Pressable>
+                ) : !c.enviando ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Denunciar comentário"
+                    onPress={() => aoDenunciar(c.id)}
+                    hitSlop={8}>
+                    <Texto estilo="legenda" cor={Cores.textoSecundario}>
+                      Denunciar
                     </Texto>
                   </Pressable>
                 ) : null}

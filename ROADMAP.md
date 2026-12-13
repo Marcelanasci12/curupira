@@ -32,10 +32,10 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [ ] "Ainda está aqui?" e expiração de casos — RF08 / RN06
 - [x] Comentários nos casos — RF09
 - [ ] Notificação de mudança de status para quem reportou — RF10
-- [ ] Denunciar conteúdo ou perfil — RF11
+- [x] Denunciar caso e comentário — RF11
 - [ ] Denúncia anônima de maus-tratos sem login — RF27
 - [ ] Protocolo para acompanhar a denúncia — RF28
-- [ ] Atalho para ligar 190 em flagrante — RF29
+- [x] Atalho para ligar 190 em flagrante — RF29
 - [ ] Remover metadados (EXIF) das fotos — RNF09
 - [ ] Envio offline (salvar caso e enviar quando a internet voltar) — RNF05
 - [ ] Regras de segurança do Firestore e Storage
@@ -53,6 +53,7 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [ ] Formulário de interesse em adoção — RF18
 - [ ] Aprovação do adotante e termo de adoção — RF19
 - [ ] Pedidos de itens, dinheiro e voluntariado — RF20
+- [ ] Denunciar perfis e pedidos — RF11
 - [ ] Exibir chave Pix verificada da ONG — RF21
 - [ ] Inscrição em vagas de voluntariado — RF22
 - [ ] Prestação de contas dos pedidos — RF23

@@ -135,8 +135,25 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Denúncia de caso ou comentário (RF11). Uma por pessoa por conteúdo: o id inclui
+    // o alvo e quem denunciou, e não há update (setDoc de novo é recusado).
     match /denuncias_conteudo/{denunciaId} {
-      allow create: if contaReal();
+      function denunciaValida() {
+        let d = request.resource.data;
+        let uid = request.auth.uid;
+        return d.keys().hasOnly(['tipo', 'casoId', 'comentarioId', 'motivo', 'detalhes', 'denuncianteId', 'criadoEm'])
+          && d.denuncianteId == uid
+          && d.casoId is string
+          && ((d.tipo == 'caso' && d.comentarioId == null
+                && denunciaId == 'caso_' + d.casoId + '_' + uid)
+            || (d.tipo == 'comentario' && d.comentarioId is string
+                && denunciaId == 'comentario_' + d.casoId + '_' + d.comentarioId + '_' + uid))
+          && d.motivo in ['Informação falsa ou enganosa', 'Ofensivo ou discurso de ódio',
+                          'Golpe ou pedido de dinheiro', 'Expõe dados pessoais', 'Spam', 'Outro']
+          && (d.detalhes == null || (d.detalhes is string && d.detalhes.size() <= 300))
+          && d.criadoEm == request.time;
+      }
+      allow create: if contaReal() && denunciaValida();
       allow read, update, delete: if admin();
     }
 
