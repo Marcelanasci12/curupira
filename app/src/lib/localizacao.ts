@@ -17,7 +17,7 @@ function montarEndereco(e: Location.LocationGeocodedAddress): string | null {
 }
 
 /** Pega a posição atual (precisão de ~10 m) e tenta descobrir o endereço. */
-export async function obterLocalAtual(): Promise<ResultadoLocal> {
+export async function obterLocalAtual({ comEndereco = true } = {}): Promise<ResultadoLocal> {
   const permissao = await Location.requestForegroundPermissionsAsync();
   if (!permissao.granted) return { tipo: 'sem-permissao' };
   try {
@@ -25,7 +25,7 @@ export async function obterLocalAtual(): Promise<ResultadoLocal> {
     const { latitude, longitude } = pos.coords;
     let endereco: string | null = null;
     // O endereço a partir das coordenadas só existe no Android e no iOS.
-    if (Platform.OS !== 'web') {
+    if (comEndereco && Platform.OS !== 'web') {
       try {
         const [primeiro] = await Location.reverseGeocodeAsync({ latitude, longitude });
         if (primeiro) endereco = montarEndereco(primeiro);
