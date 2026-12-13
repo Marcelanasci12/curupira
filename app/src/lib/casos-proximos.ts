@@ -24,7 +24,10 @@ export type Caso = {
   urgencia: Urgencia;
   descricao: string | null;
   foto: string | null;
+  /** Status já considerando a expiração do "Estou indo" (RN07). */
   status: string;
+  /** Quem marcou "Estou indo" e até quando vale. Nulo se ninguém ou se expirou. */
+  indo: { uid: string; ate: Date } | null;
   criadoEm: Date | null;
   /** Distância até você, em metros. */
   distancia: number;
@@ -32,15 +35,34 @@ export type Caso = {
 
 const PESO_URGENCIA: Record<Urgencia, number> = { alta: 0, media: 1, baixa: 2 };
 
+/** RN07: o "Estou indo" vale por 3 horas. A mesma conta está em firestore.rules. */
+export const PRAZO_INDO_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Lê a marcação "Estou indo". Sem Cloud Function, ninguém limpa o documento quando
+ * passam as 3 h: a expiração é calculada aqui (e as regras liberam outra pessoa a marcar).
+ */
+export function lerIndo(d: Record<string, unknown>, agora = new Date()) {
+  const uid = d.indoUid;
+  const em = (d.indoEm as Timestamp | null | undefined)?.toDate?.();
+  if (typeof uid !== 'string' || !em) return null;
+  const ate = new Date(em.getTime() + PRAZO_INDO_MS);
+  return ate > agora ? { uid, ate } : null;
+}
+
 export type Centro = { latitude: number; longitude: number };
 
 /** Transforma um documento do Firestore em Caso, calculando a distância. Ignora dados quebrados. */
-export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro): Caso | null {
+export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro, agora = new Date()): Caso | null {
   const geo = d.localizacao as GeoPoint | undefined;
   if (!geo || typeof geo.latitude !== 'number') return null;
   const urgencia = d.urgencia as Urgencia;
   if (!(urgencia in PESO_URGENCIA)) return null;
   const km = distanceBetween([geo.latitude, geo.longitude], [centro.latitude, centro.longitude]);
+  const indo = lerIndo(d, agora);
+  let status = (d.status as string) ?? 'avistado';
+  // "A caminho" vencido volta a ser "Avistado".
+  if (status === 'a_caminho' && !indo) status = 'avistado';
   return {
     id,
     latitude: geo.latitude,
@@ -51,7 +73,8 @@ export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro)
     urgencia,
     descricao: (d.descricao as string) ?? null,
     foto: (d.foto as string) ?? null,
-    status: (d.status as string) ?? 'avistado',
+    status,
+    indo,
     criadoEm: (d.criadoEm as Timestamp | null)?.toDate?.() ?? null,
     distancia: Math.round(km * 1000),
   };

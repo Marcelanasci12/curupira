@@ -104,7 +104,10 @@ export default function TelaMapa() {
             </Texto>
           </Pressable>
           {emDestaque ? (
-            <CardCaso caso={emDestaque} />
+            <CardCaso
+              caso={emDestaque}
+              onPress={() => router.push({ pathname: '/caso/[id]', params: { id: emDestaque.id } })}
+            />
           ) : estado.tipo === 'ok' ? (
             <View style={styles.vazio}>
               <Texto estilo="pequeno" cor={Cores.textoSecundario} style={styles.textoCentro}>

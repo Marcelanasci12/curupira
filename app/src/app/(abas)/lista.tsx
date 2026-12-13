@@ -61,7 +61,9 @@ export default function TelaLista() {
         <FlatList
           data={filtrados}
           keyExtractor={(c) => c.id}
-          renderItem={({ item }) => <CardCaso caso={item} />}
+          renderItem={({ item }) => (
+            <CardCaso caso={item} onPress={() => router.push({ pathname: '/caso/[id]', params: { id: item.id } })} />
+          )}
           contentContainerStyle={styles.lista}
           refreshControl={<RefreshControl refreshing={false} onRefresh={recarregar} tintColor={Cores.textoPrimario} />}
           ListEmptyComponent={
