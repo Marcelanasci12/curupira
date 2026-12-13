@@ -16,7 +16,7 @@ export function CardCaso({ caso, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${tituloDoCaso(caso)}, ${meta}`}
+      accessibilityLabel={`${tituloDoCaso(caso)}, ${meta}${caso.indo ? ', alguém a caminho' : ''}`}
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressionado]}>
@@ -35,6 +35,11 @@ export function CardCaso({ caso, onPress }: Props) {
         <Texto estilo="legenda" cor={Cores.textoSecundario} numberOfLines={1}>
           {meta}
         </Texto>
+        {caso.indo ? (
+          <Texto estilo="legenda" cor={Cores.textoPrimario}>
+            Alguém a caminho
+          </Texto>
+        ) : null}
       </View>
     </Pressable>
   );

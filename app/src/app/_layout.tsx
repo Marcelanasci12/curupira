@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { Cores } from '@/constants/theme';
 import { ConfiguracaoFaltando } from '@/components/configuracao-faltando';
 import { AuthProvider, useAuth } from '@/contexts/auth';
+import { CasosProximosProvider } from '@/hooks/use-casos-proximos';
 import { configuracaoOk } from '@/lib/firebase';
 
 // Mantém a tela de abertura até as fontes e o login salvo carregarem.
@@ -28,21 +29,25 @@ function Navegacao() {
   if (carregando) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Cores.fundoApp } }}>
-      {/* Só para quem entrou com uma conta */}
-      <Stack.Protected guard={logado} redirectTo="(entrada)">
-        <Stack.Screen name="(abas)" />
-        <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
-      </Stack.Protected>
+    // Casos próximos ficam aqui em cima para o mapa, a lista e o detalhe do caso compartilharem.
+    <CasosProximosProvider ligado={logado}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Cores.fundoApp } }}>
+        {/* Só para quem entrou com uma conta */}
+        <Stack.Protected guard={logado} redirectTo="(entrada)">
+          <Stack.Screen name="(abas)" />
+          <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="caso/[id]" />
+        </Stack.Protected>
 
-      {/* Só para quem ainda não entrou */}
-      <Stack.Protected guard={!logado}>
-        <Stack.Screen name="(entrada)" />
-      </Stack.Protected>
+        {/* Só para quem ainda não entrou */}
+        <Stack.Protected guard={!logado}>
+          <Stack.Screen name="(entrada)" />
+        </Stack.Protected>
 
-      {/* Sempre disponível: denúncia anônima não exige conta */}
-      <Stack.Screen name="denuncia" options={{ presentation: 'modal' }} />
-    </Stack>
+        {/* Sempre disponível: denúncia anônima não exige conta */}
+        <Stack.Screen name="denuncia" options={{ presentation: 'modal' }} />
+      </Stack>
+    </CasosProximosProvider>
   );
 }
 

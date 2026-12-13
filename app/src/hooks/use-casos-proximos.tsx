@@ -27,8 +27,11 @@ type Valor = {
 
 const Contexto = createContext<Valor | null>(null);
 
-/** Busca única, em tempo real, compartilhada pelo mapa e pela lista. */
-export function CasosProximosProvider({ children }: { children: ReactNode }) {
+/**
+ * Busca única, em tempo real, compartilhada pelo mapa, pela lista e pelo detalhe do caso.
+ * Só começa quando `ligado` (pessoa entrou na conta), para não pedir localização antes.
+ */
+export function CasosProximosProvider({ ligado, children }: { ligado: boolean; children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoCasos>({ tipo: 'carregando' });
   const [tentativa, setTentativa] = useState(0);
   const [filtros, setFiltros] = useState<FiltrosCasos>(SEM_FILTROS);
@@ -39,6 +42,7 @@ export function CasosProximosProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (!ligado) return;
     let parar: (() => void) | undefined;
     let ativo = true;
 
@@ -62,7 +66,7 @@ export function CasosProximosProvider({ children }: { children: ReactNode }) {
       ativo = false;
       parar?.();
     };
-  }, [tentativa]);
+  }, [tentativa, ligado]);
 
   const recarregar = useCallback(() => {
     setEstado({ tipo: 'carregando' });

@@ -52,10 +52,43 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['foto', 'localizacao', 'geohash', 'situacao', 'urgencia'])
         && request.resource.data.status == 'avistado'
         && request.resource.data.get('especie', null) in [null, 'Cachorro', 'Gato', 'Outro']
-        && !('autorId' in request.resource.data);
+        && !('autorId' in request.resource.data)
+        && !('indoUid' in request.resource.data);
 
-      // "Estou indo" e mudanças de status passam por Cloud Functions (validam RN07 e RN08).
-      allow update, delete: if admin();
+      // "Estou indo" (RF06 / RN07), sem Cloud Function: uma pessoa por vez, por 3 horas.
+      // A expiração é calculada a partir de indoEm; ninguém precisa limpar o campo.
+      function soCamposDoIndo() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'indoUid', 'indoEm', 'atualizadoEm']);
+      }
+      function indoLivreOuMeu() {
+        return resource.data.get('indoUid', null) == null
+          || resource.data.indoUid == request.auth.uid
+          || resource.data.get('indoEm', null) == null
+          || resource.data.indoEm + duration.value(3, 'h') < request.time;
+      }
+      function marcarEstouIndo() {
+        return contaReal() && soCamposDoIndo()
+          && resource.data.status in ['avistado', 'a_caminho']
+          && indoLivreOuMeu()
+          && request.resource.data.status == 'a_caminho'
+          && request.resource.data.indoUid == request.auth.uid
+          && request.resource.data.indoEm == request.time
+          && request.resource.data.atualizadoEm == request.time;
+      }
+      function desistirEstouIndo() {
+        return contaReal() && soCamposDoIndo()
+          && resource.data.status == 'a_caminho'
+          && resource.data.get('indoUid', null) == request.auth.uid
+          && request.resource.data.status == 'avistado'
+          && request.resource.data.indoUid == null
+          && request.resource.data.indoEm == null
+          && request.resource.data.atualizadoEm == request.time;
+      }
+
+      // Outras mudanças de status (RN08) ficam com administradores até existir a Cloud Function.
+      allow update: if admin() || marcarEstouIndo() || desistirEstouIndo();
+      allow delete: if admin();
 
       match /atualizacoes/{atualizacaoId} {
         allow read: if true;

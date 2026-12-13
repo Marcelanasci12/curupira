@@ -27,7 +27,7 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [x] Opção de postar anônimo — RF03
 - [x] Mapa e lista de casos por distância — RF04
 - [x] Filtros de casos (espécie, situação, urgência, status) — RF05
-- [ ] Botão "Estou indo" com expiração de 3 h — RF06 / RN07
+- [x] Botão "Estou indo" com expiração de 3 h — RF06 / RN07
 - [ ] Atualizar status do caso com foto — RF07
 - [ ] "Ainda está aqui?" e expiração de casos — RF08 / RN06
 - [ ] Comentários nos casos — RF09
