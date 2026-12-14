@@ -10,6 +10,8 @@ type Props = {
   centro: Centro;
   selecionadoId?: string;
   aoSelecionar: (caso: Caso) => void;
+  homenagemAtiva?: boolean;
+  aoSelecionarHomenagem?: () => void;
 };
 
 /** Na web o mapa nativo não existe: mostramos um aviso e a pessoa usa a lista. */

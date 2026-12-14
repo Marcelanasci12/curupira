@@ -38,7 +38,8 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [x] Atalho para ligar 190 em flagrante — RF29
 - [ ] Remover metadados (EXIF) das fotos — RNF09
 - [x] Envio offline (salvar caso e enviar quando a internet voltar) — RNF05 (a foto sobe quando o Storage existir)
-- [x] Regras de segurança do Firestore (47 testes em firebase/testes)
+- [x] Regras de segurança do Firestore (testes em firebase/testes)
+- [x] Homenagem à Camila Regina: estrela no mapa e tela Sobre
 - [ ] Revisar regras do Storage ao ativar o Storage (ex.: só o autor envia a foto do caso)
 
 ## 🔵 Fase 2 – ONGs e adoção

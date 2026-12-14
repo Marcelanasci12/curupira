@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '@/components/botao';
@@ -58,6 +59,12 @@ export default function TelaPerfil() {
         </Texto>
       </View>
 
+      <Pressable accessibilityRole="button" onPress={() => router.push('/sobre')} style={styles.item}>
+        <Icone nome="info" cor={Cores.textoPrimario} />
+        <Texto style={styles.flex}>Sobre o Curupira</Texto>
+        <Texto cor={Cores.textoSecundario}>›</Texto>
+      </Pressable>
+
       <Botao rotulo="Sair da conta" estilo="contornoVermelho" onPress={confirmarSaida} carregando={saindo} />
     </SafeAreaView>
   );
@@ -67,6 +74,16 @@ const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: Cores.fundoApp, paddingHorizontal: Espaco.xl, paddingTop: Espaco.sm, gap: Espaco.lg },
   topo: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Espaco.md,
+    backgroundColor: Cores.fundoSuperficie,
+    borderRadius: Raio.lg,
+    borderWidth: 1,
+    borderColor: Cores.bordaDivisor,
+    padding: Espaco.lg,
+  },
   usuario: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: Cores.fundoPrimarioSuave, alignItems: 'center', justifyContent: 'center' },
   aviso: { backgroundColor: Cores.fundoSuperficie, borderRadius: Raio.lg, borderWidth: 1, borderColor: Cores.bordaDivisor, padding: Espaco.lg },

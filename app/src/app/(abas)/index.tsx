@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao } from '@/components/botao';
 import { BotaoFiltros } from '@/components/botao-filtros';
 import { CardCaso } from '@/components/card-caso';
+import { CardHomenagem } from '@/components/card-homenagem';
 import { Icone } from '@/components/icone';
 import { MapaCasos } from '@/components/mapa-casos';
 import { PainelFiltros } from '@/components/painel-filtros';
@@ -28,6 +29,7 @@ export default function TelaMapa() {
   const { estado, recarregar, filtros, setFiltros, filtrados: casos } = useCasosProximos();
   const [painelAberto, setPainelAberto] = useState(false);
   const [selecionado, setSelecionado] = useState<Caso | null>(null);
+  const [homenagem, setHomenagem] = useState(false);
 
   const primeiroNome = usuario?.displayName?.split(' ')[0];
   const todos = estado.tipo === 'ok' ? estado.casos : [];
@@ -56,7 +58,13 @@ export default function TelaMapa() {
 
       <View style={styles.mapa}>
         {estado.tipo === 'ok' ? (
-          <MapaCasos casos={casos} centro={estado.centro} selecionadoId={emDestaque?.id} aoSelecionar={setSelecionado} />
+          <MapaCasos casos={casos} centro={estado.centro} selecionadoId={emDestaque?.id} aoSelecionar={(c) => {
+              setHomenagem(false);
+              setSelecionado(c);
+            }}
+            homenagemAtiva={homenagem}
+            aoSelecionarHomenagem={() => setHomenagem((h) => !h)}
+          />
         ) : estado.tipo === 'carregando' ? (
           <View style={styles.estado}>
             <ActivityIndicator color={Cores.textoPrimario} />
@@ -103,7 +111,9 @@ export default function TelaMapa() {
               Ver lista
             </Texto>
           </Pressable>
-          {emDestaque ? (
+          {homenagem ? (
+            <CardHomenagem />
+          ) : emDestaque ? (
             <CardCaso
               caso={emDestaque}
               onPress={() => router.push({ pathname: '/caso/[id]', params: { id: emDestaque.id } })}
