@@ -29,14 +29,14 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [x] Filtros de casos (espécie, situação, urgência, status) — RF05
 - [x] Botão "Estou indo" com expiração de 3 h — RF06 / RN07
 - [ ] Atualizar status do caso com foto — RF07
-- [ ] "Ainda está aqui?" e expiração de casos — RF08 / RN06
+- [x] "Ainda está aqui?" e expiração de casos — RF08 / RN06
 - [x] Comentários nos casos — RF09
 - [ ] Notificação de mudança de status para quem reportou — RF10
 - [x] Denunciar caso e comentário — RF11
 - [x] Denúncia anônima de maus-tratos sem login — RF27
 - [x] Protocolo para acompanhar a denúncia — RF28
 - [x] Atalho para ligar 190 em flagrante — RF29
-- [ ] Remover metadados (EXIF) das fotos — RNF09
+- [x] Remover metadados (EXIF) das fotos — RNF09 (a foto é recriada a partir dos pixels ao comprimir)
 - [x] Envio offline (salvar caso e enviar quando a internet voltar) — RNF05 (a foto sobe quando o Storage existir)
 - [x] Regras de segurança do Firestore (testes em firebase/testes)
 - [x] Homenagem à Camila Regina: estrela no mapa e tela Sobre

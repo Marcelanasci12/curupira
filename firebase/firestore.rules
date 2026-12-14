@@ -109,8 +109,25 @@ service cloud.firestore {
           && request.resource.data.atualizadoEm == request.time;
       }
 
+      // "Ainda está aqui?" (RF08 / RN06), sem Cloud Function: a validade do caso é calculada
+      // no app a partir das datas; aqui só se grava a data da resposta.
+      function confirmarAindaAqui() {
+        return contaReal()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmadoEm', 'atualizadoEm'])
+          && resource.data.status in ['avistado', 'a_caminho']
+          && request.resource.data.confirmadoEm == request.time
+          && request.resource.data.atualizadoEm == request.time;
+      }
+      function marcarNaoEncontrado() {
+        return contaReal()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naoEncontradoEm'])
+          && resource.data.status in ['avistado', 'a_caminho']
+          && request.resource.data.naoEncontradoEm == request.time;
+      }
+
       // Outras mudanças de status (RN08) ficam com administradores até existir a Cloud Function.
-      allow update: if admin() || marcarEstouIndo() || desistirEstouIndo();
+      allow update: if admin() || marcarEstouIndo() || desistirEstouIndo()
+        || confirmarAindaAqui() || marcarNaoEncontrado();
       allow delete: if admin();
 
       match /atualizacoes/{atualizacaoId} {

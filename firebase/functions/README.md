@@ -9,7 +9,7 @@ Funções planejadas. Crie o projeto com `firebase init functions` dentro de `fi
 | `atualizarStatusCaso` | Callable | Valida quem pode mudar o status (RN08) e grava a linha do tempo | MVP |
 | `removerExif` | Gatilho do Storage | Remove metadados das imagens enviadas (RNF09) | MVP |
 | `notificarMudancaStatus` | Gatilho do Firestore | Avisa quem reportou quando o status muda (RF10) | MVP |
-| `expirarCasos` | Agendada (diária) | Pede confirmação após 7 dias e encerra após 14 (RN06) | MVP |
+| ~~`expirarCasos`~~ | — | Feito sem função (plano gratuito): o app calcula a validade pelas datas e as regras só deixam gravar a resposta do "Ainda está aqui?" (RN06). Uma função agendada pode gravar o status `expirado` no futuro | v2 |
 | `validarCnpj` | Callable | Consulta a BrasilAPI e confere situação e natureza jurídica (RF15) | v2 |
 | `definirPapel` | Callable (só admin) | Define os custom claims `ong` e `protetor` | v2 |
 | `notificarCasoUrgente` | Gatilho do Firestore | Avisa voluntários no raio configurado (RF12) | v2 |

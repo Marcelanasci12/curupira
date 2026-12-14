@@ -22,6 +22,7 @@ import { Icone } from '@/components/icone';
 import { Texto } from '@/components/texto';
 import { Cores, Espaco, Fontes, Raio } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth';
+import { AindaAqui } from '@/components/ainda-aqui';
 import { useCasosProximos } from '@/hooks/use-casos-proximos';
 import { ROTULO_STATUS, STATUS_ATIVOS, type StatusAtivo } from '@/lib/casos';
 import { formatarDistancia, formatarTempo, paraCaso, tituloDoCaso, type Caso } from '@/lib/casos-proximos';
@@ -29,7 +30,8 @@ import type { AlvoDenuncia } from '@/lib/denuncias-conteudo';
 import { desistirEstouIndo, ErroEstouIndo, marcarEstouIndo } from '@/lib/estou-indo';
 import { db } from '@/lib/firebase';
 
-type EstadoTela = { tipo: 'carregando' } | { tipo: 'ok'; dados: Record<string, unknown> } | { tipo: 'sumiu' } | { tipo: 'erro' };
+type EstadoTela =
+  { tipo: 'carregando' } | { tipo: 'ok'; dados: Record<string, unknown> } | { tipo: 'sumiu' } | { tipo: 'erro' };
 
 /** "15:40" */
 function hora(d: Date) {
@@ -66,9 +68,7 @@ export default function TelaCaso() {
 
   const centro = estadoCasos.tipo === 'ok' ? estadoCasos.centro : null;
   const caso: Caso | null =
-    estado.tipo === 'ok'
-      ? paraCaso(id, estado.dados, centro ?? { latitude: 0, longitude: 0 }, agora)
-      : null;
+    estado.tipo === 'ok' ? paraCaso(id, estado.dados, centro ?? { latitude: 0, longitude: 0 }, agora) : null;
 
   // Quando o prazo de 3 h vence com a tela aberta, atualiza sozinha.
   const venceEm = caso?.indo?.ate.getTime();
@@ -139,7 +139,12 @@ export default function TelaCaso() {
 
           <View style={styles.foto}>
             {caso.foto ? (
-              <Image source={{ uri: caso.foto }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Foto do animal" />
+              <Image
+                source={{ uri: caso.foto }}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                accessibilityLabel="Foto do animal"
+              />
             ) : (
               <>
                 <Icone nome="camera" cor={Cores.textoPrimario} tamanho={32} />
@@ -174,54 +179,60 @@ export default function TelaCaso() {
             </Texto>
           </Pressable>
 
+          {/* Ainda está aqui? (RF08 / RN06) */}
+          <AindaAqui caso={caso} agora={agora} />
+
           {/* Estou indo (RF06 / RN07) */}
-          <View style={[styles.caixa, caso.indo && styles.caixaIndo]} accessibilityLiveRegion="polite">
-            {!ativo ? (
-              <Texto estilo="pequeno">
-                Este caso já foi atualizado ({caso.status.replace('_', ' ')}) e não precisa de alguém a caminho.
-              </Texto>
-            ) : meu && caso.indo ? (
-              <>
-                <Texto estilo="card">Você está a caminho</Texto>
-                <Texto estilo="pequeno" cor={Cores.textoSecundario}>
-                  Vale até {hora(caso.indo.ate)}. Depois disso, outra pessoa pode marcar que está indo.
+          {caso.status === 'expirado' ? null : (
+            <View style={[styles.caixa, caso.indo && styles.caixaIndo]} accessibilityLiveRegion="polite">
+              {!ativo ? (
+                <Texto estilo="pequeno">
+                  Este caso já foi atualizado ({caso.status.replace('_', ' ')}) e não precisa de alguém a caminho.
                 </Texto>
-                <Botao
-                  rotulo="Ainda estou indo"
-                  estilo="verde"
-                  onPress={() => executar('indo')}
-                  carregando={enviando === 'indo'}
-                  desabilitado={!!enviando}
-                />
-                <Botao
-                  rotulo="Desistir"
-                  estilo="contornoVermelho"
-                  onPress={() => executar('desistir')}
-                  carregando={enviando === 'desistir'}
-                  desabilitado={!!enviando}
-                />
-              </>
-            ) : caso.indo ? (
-              <>
-                <Texto estilo="card">{ROTULO_STATUS.a_caminho}</Texto>
-                <Texto estilo="pequeno" cor={Cores.textoSecundario}>
-                  Outra pessoa já está indo ajudar. Se ela não atualizar até {hora(caso.indo.ate)}, o caso fica livre de novo.
+              ) : meu && caso.indo ? (
+                <>
+                  <Texto estilo="card">Você está a caminho</Texto>
+                  <Texto estilo="pequeno" cor={Cores.textoSecundario}>
+                    Vale até {hora(caso.indo.ate)}. Depois disso, outra pessoa pode marcar que está indo.
+                  </Texto>
+                  <Botao
+                    rotulo="Ainda estou indo"
+                    estilo="verde"
+                    onPress={() => executar('indo')}
+                    carregando={enviando === 'indo'}
+                    desabilitado={!!enviando}
+                  />
+                  <Botao
+                    rotulo="Desistir"
+                    estilo="contornoVermelho"
+                    onPress={() => executar('desistir')}
+                    carregando={enviando === 'desistir'}
+                    desabilitado={!!enviando}
+                  />
+                </>
+              ) : caso.indo ? (
+                <>
+                  <Texto estilo="card">{ROTULO_STATUS.a_caminho}</Texto>
+                  <Texto estilo="pequeno" cor={Cores.textoSecundario}>
+                    Outra pessoa já está indo ajudar. Se ela não atualizar até {hora(caso.indo.ate)}, o caso fica livre
+                    de novo.
+                  </Texto>
+                </>
+              ) : (
+                <>
+                  <Botao rotulo="Estou indo" onPress={() => executar('indo')} carregando={enviando === 'indo'} />
+                  <Texto estilo="legenda" cor={Cores.textoSecundario} style={styles.textoCentro}>
+                    Você terá 3 horas para chegar. Só uma pessoa vai por vez, para ninguém perder a viagem.
+                  </Texto>
+                </>
+              )}
+              {erro ? (
+                <Texto estilo="pequeno" cor={Cores.urgenciaAlta}>
+                  {erro}
                 </Texto>
-              </>
-            ) : (
-              <>
-                <Botao rotulo="Estou indo" onPress={() => executar('indo')} carregando={enviando === 'indo'} />
-                <Texto estilo="legenda" cor={Cores.textoSecundario} style={styles.textoCentro}>
-                  Você terá 3 horas para chegar. Só uma pessoa vai por vez, para ninguém perder a viagem.
-                </Texto>
-              </>
-            )}
-            {erro ? (
-              <Texto estilo="pequeno" cor={Cores.urgenciaAlta}>
-                {erro}
-              </Texto>
-            ) : null}
-          </View>
+              ) : null}
+            </View>
+          )}
 
           <ComentariosCaso
             casoId={caso.id}
@@ -281,5 +292,11 @@ const styles = StyleSheet.create({
     borderColor: Cores.bordaDivisor,
   },
   caixaIndo: { backgroundColor: Cores.fundoPrimarioSuave, borderColor: Cores.fundoPrimarioSuave },
-  denunciar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Espaco.sm },
+  denunciar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: Espaco.sm,
+  },
 });
