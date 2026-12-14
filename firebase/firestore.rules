@@ -159,10 +159,44 @@ service cloud.firestore {
     }
 
     // ---------- Denúncias ----------
-    // Maus-tratos: criadas só pela Cloud Function "registrarDenuncia",
-    // que gera o protocolo e aplica o limite por aparelho.
-    match /denuncias_maus_tratos/{denunciaId} {
-      allow read, write: if admin();
+    // Maus-tratos (RF27, RF28, RN12), sem Cloud Function. O id é o protocolo (CUR-XXXX-XXXX).
+    // Não guarda quem denunciou: aceita qualquer sessão, inclusive a anônima do Firebase,
+    // e nenhum campo identifica a pessoa. A denúncia completa só administradores leem.
+    function protocoloValido(codigo) {
+      return codigo.matches('^CUR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+    }
+    match /denuncias_maus_tratos/{protocolo} {
+      function denunciaValida() {
+        let d = request.resource.data;
+        return protocoloValido(protocolo)
+          && d.keys().hasOnly(['tipos', 'quando', 'endereco', 'localizacao', 'descricao', 'status', 'criadoEm'])
+          && d.tipos is list && d.tipos.size() >= 1 && d.tipos.size() <= 6
+          && d.tipos.hasOnly(['Agressão', 'Abandono', 'Sem água ou comida', 'Preso ou acorrentado', 'Envenenamento', 'Outro'])
+          && d.quando in ['Agora', 'Hoje', 'Ontem', 'Nesta semana', 'Há mais tempo']
+          && d.endereco is string && d.endereco.size() >= 3 && d.endereco.size() <= 200
+          && (d.localizacao == null || d.localizacao is latlng)
+          && d.descricao is string && d.descricao.size() >= 10 && d.descricao.size() <= 1000
+          && d.status == 'recebida'
+          && d.criadoEm == request.time
+          // O status público precisa ser criado no mesmo lote.
+          && existsAfter(/databases/$(database)/documents/protocolos/$(protocolo));
+      }
+      allow create: if logado() && denunciaValida();
+      allow read, update, delete: if admin();
+    }
+
+    // Status público da denúncia: quem tem o número consulta (get), ninguém lista.
+    // Só o status e um recado opcional da equipe, nada do conteúdo da denúncia.
+    match /protocolos/{protocolo} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if logado() && protocoloValido(protocolo)
+        && request.resource.data.keys().hasOnly(['status', 'criadoEm', 'atualizadoEm'])
+        && request.resource.data.status == 'recebida'
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.atualizadoEm == request.time
+        && existsAfter(/databases/$(database)/documents/denuncias_maus_tratos/$(protocolo));
+      allow update, delete: if admin();
     }
 
     // Denúncia de caso ou comentário (RF11). Uma por pessoa por conteúdo: o id inclui

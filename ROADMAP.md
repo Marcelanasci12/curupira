@@ -33,8 +33,8 @@ Cada fase vira um *milestone* no GitHub, e cada item vira uma *issue*. O script 
 - [x] Comentários nos casos — RF09
 - [ ] Notificação de mudança de status para quem reportou — RF10
 - [x] Denunciar caso e comentário — RF11
-- [ ] Denúncia anônima de maus-tratos sem login — RF27
-- [ ] Protocolo para acompanhar a denúncia — RF28
+- [x] Denúncia anônima de maus-tratos sem login — RF27
+- [x] Protocolo para acompanhar a denúncia — RF28
 - [x] Atalho para ligar 190 em flagrante — RF29
 - [ ] Remover metadados (EXIF) das fotos — RNF09
 - [x] Envio offline (salvar caso e enviar quando a internet voltar) — RNF05 (a foto sobe quando o Storage existir)
