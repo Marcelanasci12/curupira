@@ -9,10 +9,15 @@ export type ResultadoFoto =
 const opcoes: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
   quality: 0.9,
-  exif: false, // não queremos metadados (como o GPS do aparelho) na foto
+  exif: false, // não precisamos dos metadados no resultado (isso não limpa o arquivo)
 };
 
-/** Reduz para no máximo 1280 px e salva como JPEG comprimido (RNF04: ~500 KB). */
+/**
+ * Reduz para no máximo 1280 px e salva como JPEG comprimido (RNF04: ~500 KB).
+ * RNF09: a imagem é recriada a partir dos pixels (UIImage.jpegData no iOS,
+ * Bitmap.compress no Android, canvas na web), então o arquivo final sai sem EXIF,
+ * inclusive sem o GPS do aparelho. Só este arquivo comprimido pode ser enviado.
+ */
 async function comprimir(uri: string, largura: number, altura: number) {
   const contexto = ImageManipulator.manipulate(uri);
   if (Math.max(largura, altura) > 1280) {

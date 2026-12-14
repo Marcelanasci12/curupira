@@ -29,6 +29,12 @@ export type Caso = {
   /** Quem marcou "Estou indo" e até quando vale. Nulo se ninguém ou se expirou. */
   indo: { uid: string; ate: Date } | null;
   criadoEm: Date | null;
+  /** Última vez que alguém mexeu no caso ou confirmou que o animal ainda estava lá (RN06). */
+  ultimaAtualizacao: Date | null;
+  /** RN06: 7 dias sem atualização → pergunta "Ainda está aqui?". */
+  pedeConfirmacao: boolean;
+  /** Alguém disse que não encontrou o animal depois da última atualização. */
+  naoEncontradoEm: Date | null;
   /** Distância até você, em metros. */
   distancia: number;
 };
@@ -50,6 +56,30 @@ export function lerIndo(d: Record<string, unknown>, agora = new Date()) {
   return ate > agora ? { uid, ate } : null;
 }
 
+/** RN06: com 7 dias sem atualização o caso pede confirmação; com mais 7, expira. */
+export const DIAS_PEDIR_CONFIRMACAO = 7;
+export const DIAS_EXPIRAR = 14;
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+const data = (v: unknown) => (v as Timestamp | null | undefined)?.toDate?.() ?? null;
+
+/**
+ * RN06 sem Cloud Function: ninguém precisa encerrar o caso no banco. A validade é
+ * calculada a partir da data mais recente entre criação, atualização e confirmação.
+ */
+export function lerValidade(d: Record<string, unknown>, agora = new Date()) {
+  const datas = [data(d.criadoEm), data(d.atualizadoEm), data(d.confirmadoEm)].filter((x): x is Date => !!x);
+  const ultima = datas.length ? new Date(Math.max(...datas.map((x) => x.getTime()))) : null;
+  const dias = ultima ? (agora.getTime() - ultima.getTime()) / DIA_MS : 0;
+  const naoEncontrado = data(d.naoEncontradoEm);
+  return {
+    ultimaAtualizacao: ultima,
+    pedeConfirmacao: dias >= DIAS_PEDIR_CONFIRMACAO && dias < DIAS_EXPIRAR,
+    expirado: dias >= DIAS_EXPIRAR,
+    naoEncontradoEm: naoEncontrado && (!ultima || naoEncontrado > ultima) ? naoEncontrado : null,
+  };
+}
+
 export type Centro = { latitude: number; longitude: number };
 
 /** Transforma um documento do Firestore em Caso, calculando a distância. Ignora dados quebrados. */
@@ -63,6 +93,9 @@ export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro,
   let status = (d.status as string) ?? 'avistado';
   // "A caminho" vencido volta a ser "Avistado".
   if (status === 'a_caminho' && !indo) status = 'avistado';
+  const validade = lerValidade(d, agora);
+  // Ativo sem confirmação há 14 dias: expirado (sai do mapa e da lista).
+  if (validade.expirado && (STATUS_ATIVOS as readonly string[]).includes(status)) status = 'expirado';
   return {
     id,
     latitude: geo.latitude,
@@ -75,7 +108,10 @@ export function paraCaso(id: string, d: Record<string, unknown>, centro: Centro,
     foto: (d.foto as string) ?? null,
     status,
     indo,
-    criadoEm: (d.criadoEm as Timestamp | null)?.toDate?.() ?? null,
+    criadoEm: data(d.criadoEm),
+    ultimaAtualizacao: validade.ultimaAtualizacao,
+    pedeConfirmacao: validade.pedeConfirmacao && status !== 'expirado',
+    naoEncontradoEm: validade.naoEncontradoEm,
     distancia: Math.round(km * 1000),
   };
 }

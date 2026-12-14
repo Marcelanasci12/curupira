@@ -145,6 +145,14 @@ async function cliente(nome) {
   await espera('denúncia de comentário sem comentarioId', den(b, `comentario_${ref.id}_c1_${b.uid}`, { tipo: 'comentario' }), false);
   await espera('Ana lê denúncias', f.getDocs(f.collection(a.db, 'denuncias_conteudo')), false);
 
+  // "Ainda está aqui?" (RF08 / RN06)
+  const casoRef = f.doc(b.db, 'casos', ref.id);
+  await espera('Bia confirma que ainda está aqui', f.updateDoc(casoRef, { confirmadoEm: ts(), atualizadoEm: ts() }), true);
+  await espera('Bia diz que não encontrou', f.updateDoc(casoRef, { naoEncontradoEm: ts() }), true);
+  await espera('confirmação com data inventada', f.updateDoc(casoRef, { confirmadoEm: new Date(2030, 0, 1), atualizadoEm: ts() }), false);
+  await espera('confirmação mudando a urgência junto', f.updateDoc(casoRef, { confirmadoEm: ts(), atualizadoEm: ts(), urgencia: 'baixa' }), false);
+  await espera('não encontrei mudando o status', f.updateDoc(casoRef, { naoEncontradoEm: ts(), status: 'encerrado' }), false);
+
   // Denúncia anônima de maus-tratos (RF27, RF28)
   const anon = await (async () => {
     const appX = initializeApp({ projectId: 'demo-curupira', apiKey: 'x' }, 'anonima');

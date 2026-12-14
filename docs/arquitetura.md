@@ -24,7 +24,7 @@
 | Banco de dados | Cloud Firestore | Casos, usuários, ONGs, pedidos, denúncias |
 | Proximidade | geofire-common (geohash) | Buscar casos num raio |
 | Arquivos | Firebase Storage | Fotos públicas e documentos privados em pastas separadas |
-| Lógica no servidor | Cloud Functions | CNPJ, EXIF, notificações, expiração de casos, PDF, protocolo |
+| Lógica no servidor | Cloud Functions | CNPJ, notificações, PDF (expiração de casos, "Estou indo" e protocolo foram feitos sem função, com regras do Firestore) |
 | Notificações | Firebase Cloud Messaging | Casos urgentes e mudanças de status |
 | Proteção contra abuso | Firebase App Check | Garante que as requisições vêm do app oficial |
 
